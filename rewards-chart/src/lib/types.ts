@@ -11,6 +11,7 @@ export interface Settings {
   stars_per_dollar: number;
   bonus_tech_minutes: number;
   minutes_per_10_stars: number; // tech minutes earned for every 10 stars
+  treats_from?: string; // days before this don't earn the treat bonus
   pet_name?: string;
 }
 
@@ -142,6 +143,13 @@ export interface Countdown {
   created_at: string;
 }
 
+export interface TreatLog {
+  id: string;
+  kid_id: string;
+  day: string;
+  created_at: string;
+}
+
 export interface FamilyData {
   settings: Settings;
   kids: Kid[];
@@ -155,6 +163,7 @@ export interface FamilyData {
   events?: CalEvent[];
   payOverrides?: PayOverride[];
   countdowns?: Countdown[];
+  treatLogs?: TreatLog[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {

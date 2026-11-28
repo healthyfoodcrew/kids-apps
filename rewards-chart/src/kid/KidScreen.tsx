@@ -7,12 +7,13 @@ import { summarizeKid, timerState } from '../lib/calc';
 import { useFamily, useNow } from '../lib/store';
 import { formatMoneyShort, localParts } from '../lib/time';
 import type { Job } from '../lib/types';
+import { TreatStrip } from './TreatCard';
 import { Bone, Confetti, DogSitting, PawPrint, StarTrack, TILE_COLORS, TimerCard } from './parts';
 import { TechCard } from './TechCard';
 
 export function KidScreen() {
   const { kidId } = useParams();
-  const { data, loading, toggleJob, logBonus, undoBonus, startTech, stopTech, requestTech } = useFamily();
+  const { data, loading, toggleJob, logBonus, undoBonus, startTech, stopTech, requestTech, addTreat } = useFamily();
   const now = useNow(1000);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -89,6 +90,22 @@ export function KidScreen() {
     if (err) setToast(err);
   }
 
+  async function tapTreat() {
+    if (busy) return;
+    setBusy('treat');
+    const n = s!.treats.used + 1;
+    const err = await addTreat(kid!.id);
+    setBusy(null);
+    setToast(
+      err ??
+        (n > 7
+          ? 'That’s an extra treat: −5 min tech time'
+          : s!.treats.today >= 1
+            ? `Treat ${n} of 7. That’s 2 today, so no bonus minutes for today`
+            : `Treat logged: +5 today instead of +10. ${7 - n} left this week`),
+    );
+  }
+
   async function tapUndo(id: string) {
     if (busy) return;
     setBusy(id);
@@ -121,7 +138,7 @@ export function KidScreen() {
         </Link>
       </header>
 
-      <div className="kid-grid">
+      <div className="kid-grid has-treats">
         {/* Stars: the star of the show. They earn tech time. */}
         <section className="panel money stars-panel area-money" aria-label="Stars this week">
           <div className="money-top">
@@ -269,6 +286,15 @@ export function KidScreen() {
             </div>
           </div>
         </section>
+
+        <TreatStrip
+          used={s.treats.used}
+          minutes={s.treats.minutes}
+          today={s.treats.today}
+          color={color}
+          busy={busy === 'treat'}
+          onAdd={tapTreat}
+        />
 
         <section className="panel bonus area-bonus" aria-label="Bonus jobs">
           <div className="panel-head">

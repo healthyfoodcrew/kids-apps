@@ -135,6 +135,7 @@ const EMPTY: FamilyData = {
   events: [],
   payOverrides: [],
   countdowns: [],
+  treatLogs: [],
 };
 
 export interface CountdownInput {
@@ -208,6 +209,8 @@ export interface FamilyState {
   saveEvent(ev: EventInput): Promise<string | null>;
   setPayDay(kidId: string, day: string, counts: boolean | null): Promise<string | null>;
   saveCountdown(c: CountdownInput): Promise<string | null>;
+  addTreat(kidId: string): Promise<string | null>;
+  removeTreat(id: string): Promise<string | null>;
   deleteCountdown(id: string): Promise<string | null>;
   deleteEvent(id: string): Promise<string | null>;
   makeAvatar(kidId: string, photo: string, style: string): Promise<{ path?: string; url?: string | null; error?: string }>;
@@ -238,7 +241,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (!supabase || !session || !role) return;
     const since = addDays(today(), -120);
-    const [settings, kids, jobs, completions, bonusLogs, adjustments, payouts, techSessions, techApprovals, events, payOverrides, countdowns] = await Promise.all([
+    const [settings, kids, jobs, completions, bonusLogs, adjustments, payouts, techSessions, techApprovals, events, payOverrides, countdowns, treatLogs] = await Promise.all([
       supabase.from('settings').select('*').eq('id', 1).maybeSingle(),
       supabase.from('kids').select('*').order('sort'),
       supabase.from('jobs').select('*').order('sort'),
@@ -251,8 +254,9 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       supabase.from('events').select('*').order('day'),
       supabase.from('pay_overrides').select('*').gte('day', addDays(today(), -70)),
       supabase.from('countdowns').select('*').order('day'),
+      supabase.from('treat_logs').select('*').gte('day', addDays(today(), -14)),
     ]);
-    const firstError = [settings, kids, jobs, completions, bonusLogs, adjustments, payouts, techSessions, techApprovals, events, payOverrides, countdowns].find((r) => r.error)?.error;
+    const firstError = [settings, kids, jobs, completions, bonusLogs, adjustments, payouts, techSessions, techApprovals, events, payOverrides, countdowns, treatLogs].find((r) => r.error)?.error;
     if (firstError) {
       setError(firstError.message);
       setLoading(false);
@@ -273,6 +277,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       events: events.data ?? [],
       payOverrides: payOverrides.data ?? [],
       countdowns: countdowns.data ?? [],
+      treatLogs: treatLogs.data ?? [],
     } as FamilyData);
     setError(null);
     setLoading(false);
@@ -288,7 +293,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       pending = window.setTimeout(() => void refresh(), 250);
     };
     const channel = supabase.channel('family');
-    for (const table of ['settings', 'kids', 'jobs', 'completions', 'bonus_logs', 'adjustments', 'payouts', 'tech_sessions', 'tech_approvals', 'events', 'pay_overrides', 'countdowns']) {
+    for (const table of ['settings', 'kids', 'jobs', 'completions', 'bonus_logs', 'adjustments', 'payouts', 'tech_sessions', 'tech_approvals', 'events', 'pay_overrides', 'countdowns', 'treat_logs']) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, soon);
     }
     channel.subscribe();
@@ -401,6 +406,8 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
           return id ? db.from('events').update(rest).eq('id', id) : db.from('events').insert(rest);
         }),
       deleteEvent: (id) => run(() => db.from('events').delete().eq('id', id)),
+      addTreat: (kidId) => run(() => db.from('treat_logs').insert({ kid_id: kidId, day: today() })),
+      removeTreat: (id) => run(() => db.from('treat_logs').delete().eq('id', id)),
       saveCountdown: (c) =>
         run(() => {
           const { id, ...rest } = c;

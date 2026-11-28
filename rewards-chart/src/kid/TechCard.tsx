@@ -51,6 +51,7 @@ export function TechCard({
   const log = (
     <div className="log">
       {t.earned > 0 && <span className="plus">+{t.earned} min from your stars</span>}
+      {t.treats !== 0 && <span className={t.treats > 0 ? 'plus' : 'minus'}>{t.treats > 0 ? `+${t.treats}` : `−${-t.treats}`} min from treats</span>}
       {t.given > 0 && <span className="plus">+{t.given} min from Mum or Dad</span>}
       {t.takenReasons.slice(0, 1).map((a) => (
         <span key={a.id} className="minus">−{Math.abs(a.amount)} min{a.reason ? `: ${a.reason}` : ''}</span>

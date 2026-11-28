@@ -18,6 +18,51 @@ export interface BonusJobState {
   latestPendingId?: string; // lets a kid undo a mistaken tap
 }
 
+export interface TreatWeek {
+  used: number; // treats this week
+  left: number; // of the 7 a week
+  extra: number; // past 7 (each costs 5 min)
+  today: number; // treats today
+  goodDays: number; // finished days with 0 or 1 treat
+  treatFreeDays: number; // finished days with no treats (double: +10)
+  minutes: number; // +10 per treat-free day, +5 per 1-treat day, -5 per treat past 7
+  todayIds: string[]; // today's entries (newest last), so one can be undone
+}
+
+export const TREATS_PER_WEEK = 7;
+export const TREAT_MINUTES = 5;
+
+/**
+ * Treats: 7 a week, at most 1 a day. Each finished day with no treats earns +10 min tech time,
+ * a day with exactly 1 earns +5, a day with 2 or more earns nothing, and every treat past 7
+ * in a week costs 5 min. Days before the tracker started don't count.
+ */
+export function treatWeek(kidId: string, data: FamilyData, ws: string, today: string): TreatWeek {
+  const logs = (data.treatLogs ?? []).filter((t) => t.kid_id === kidId && inWeek(t.day, ws));
+  const from = data.settings.treats_from ?? '2000-01-01';
+  let goodDays = 0;
+  let treatFreeDays = 0;
+  for (let d = ws; d < today && d <= addDays(ws, 6); d = addDays(d, 1)) {
+    if (d < from) continue;
+    const n = logs.filter((t) => t.day === d).length;
+    if (n <= 1) goodDays++;
+    if (n === 0) treatFreeDays++;
+  }
+  const used = logs.length;
+  const extra = Math.max(0, used - TREATS_PER_WEEK);
+  const todays = logs.filter((t) => t.day === today).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return {
+    used,
+    left: Math.max(0, TREATS_PER_WEEK - used),
+    extra,
+    today: todays.length,
+    goodDays,
+    treatFreeDays,
+    minutes: (goodDays + treatFreeDays - extra) * TREAT_MINUTES,
+    todayIds: todays.map((t) => t.id),
+  };
+}
+
 export interface TechState {
   base: number; // weekly allowance
   earned: number; // from approved bonus jobs this week
@@ -33,6 +78,7 @@ export interface TechState {
   sessionLeft: number; // seconds left of the time they chose for this go (0 when not running)
   sessionIds: string[]; // this week's timer sessions (parents can reset them)
   approval: 'none' | 'requested' | 'approved'; // weekends: a parent has to say yes each day
+  treats: number; // +/- minutes from the treat tracker this week
 }
 
 /** Seconds a timer session has used, never more than it was allowed. */
@@ -77,6 +123,7 @@ export interface KidSummary {
   coinsFilled: number;
   moneyTaken: Adjustment[];
   tech: TechState;
+  treats: TreatWeek;
   lifetimeStars: number;
   level: number;
   levelProgress: number; // 0..1 toward next level
@@ -406,7 +453,8 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
   const techGiven = sum(weekTech.filter((a) => a.amount > 0).map((a) => Number(a.amount)));
   const techTaken = -sum(weekTech.filter((a) => a.amount < 0).map((a) => Number(a.amount)));
   const ban = activeBan(kid, now);
-  const allowance = Math.max(0, kid.weekly_tech_minutes + techEarned + techGiven - techTaken);
+  const treats = treatWeek(kid.id, data, ws, today);
+  const allowance = Math.max(0, kid.weekly_tech_minutes + techEarned + techGiven - techTaken + treats.minutes);
   const weekSessions = (data.techSessions ?? []).filter(
     (t) => t.kid_id === kid.id && inWeek(localParts(new Date(t.started_at), settings.timezone).day, ws),
   );
@@ -418,6 +466,7 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
     given: techGiven,
     taken: techTaken,
     total: ban ? 0 : allowance,
+    treats: treats.minutes,
     takenReasons: weekTech.filter((a) => a.amount < 0),
     ban,
     weekend: !settings.school_days.includes(weekdayOf(today)),
@@ -477,6 +526,7 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
     milestones,
     nextMilestone: st.next,
     tech,
+    treats,
     lifetimeStars,
     level: Math.floor(lifetimeStars / STARS_PER_LEVEL) + 1,
     levelProgress: (lifetimeStars % STARS_PER_LEVEL) / STARS_PER_LEVEL,
