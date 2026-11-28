@@ -754,3 +754,12 @@ button:disabled { cursor: default; }
 .kid-grid.has-treats .pet { padding-top: 12px; padding-bottom: 12px; }
 main:has(.kid-grid.has-treats) { padding-bottom: 4px; }
 .kid-grid.has-treats .area-money { padding-bottom: 14px; }
+.tr-cookies { flex: 1; display: flex; align-items: center; gap: 2px; min-width: 0; }
+.tr-c { display: inline-flex; }
+.tr-c.eaten { opacity: 0.55; }
+.tr-c.extra svg circle:first-child { fill: #FF6B6B; stroke: #B3262E; }
+.tr-mins { display: flex; flex-direction: column; align-items: center; line-height: 1; padding: 4px 12px; border-radius: 14px; flex-shrink: 0; }
+.tr-mins b { font-family: var(--display); font-weight: 400; font-size: 26px; }
+.tr-mins small { font-size: 10px; font-weight: 900; letter-spacing: 0.1em; }
+.tr-mins.up { background: var(--green); color: var(--green-ink); }
+.tr-mins.down { background: #FF6B6B; color: #fff; }

@@ -11,6 +11,35 @@ const COOKIE = (filled: boolean, size = 34) => (
   </svg>
 );
 
+/** Weekly allowance version: 7 cookies count down, bonus minutes count up, extras cost minutes. */
+export function TreatStrip({ used, minutes, color, onAdd }: { used: number; minutes: number; color: string; onAdd(): void }) {
+  const left = Math.max(0, 7 - used);
+  const extra = Math.max(0, used - 7);
+  return (
+    <section className="panel treats tr-strip tr-jar area-treats" style={{ '--kid': color } as CSSProperties} aria-label={`Treats: ${left} of 7 left this week`}>
+      <div className="tr-strip-left">
+        <div>
+          <h2>TREATS</h2>
+          <small>{extra ? `${extra} extra this week` : left === 0 ? 'all 7 used!' : `${left} of 7 left this week`}</small>
+        </div>
+      </div>
+      <div className="tr-cookies">
+        {Array.from({ length: 7 }, (_, i) => (
+          <span key={i} className={`tr-c ${i < left ? 'left' : 'eaten'}`}>{COOKIE(i < left, 34)}</span>
+        ))}
+        {Array.from({ length: Math.min(extra, 4) }, (_, i) => (
+          <span key={`x${i}`} className="tr-c extra">{COOKIE(true, 34)}</span>
+        ))}
+      </div>
+      <span className={`tr-mins ${minutes >= 0 ? 'up' : 'down'}`}>
+        <b>{minutes >= 0 ? `+${minutes}` : `−${-minutes}`}</b>
+        <small>MIN</small>
+      </span>
+      <button className="tr-add" onClick={onAdd}>+ TREAT</button>
+    </section>
+  );
+}
+
 export type TreatDay = { day: string; count: number; status: 'good' | 'over' | 'today' | 'future' };
 
 /** Treat tracker: one treat a day earns +5 min tech, every extra loses 5 min. */
