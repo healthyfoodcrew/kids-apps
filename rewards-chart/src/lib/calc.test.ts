@@ -90,11 +90,12 @@ describe('bonus jobs needed for pocket money', () => {
 describe('treat jar', () => {
   const t = (id: string, day: string) => ({ id, kid_id: 'k1', day, created_at: `${day}T01:00:00Z` });
   const on = { ...settings, treats_from: '2025-01-01' };
+  const tk = { ...kid, treats_on: true };
   it('each day puts 10 min in the jar; each treat drains 5, two or more drains the lot', () => {
     const friMorning = new Date('2025-11-13T21:00:00Z'); // Fri 14 Nov
     // Mon 0, Tue 1, Wed 3, Thu 1, Fri (today) 0
     const treatLogs = [t('a', '2025-11-11'), t('b', '2025-11-12'), t('c', '2025-11-12'), t('d', '2025-11-12'), t('e', '2025-11-13')];
-    const s = summarizeKid(kid, data({ treatLogs, settings: on }), friMorning);
+    const s = summarizeKid(tk, data({ treatLogs, settings: on }), friMorning);
     expect(s.treats.shields.map((x) => x.state)).toEqual(['full', 'cracked', 'broken', 'cracked', 'today', 'future', 'future']);
     expect(s.treats.jarFull).toBe(70);
     expect(s.treats.jarLeft).toBe(70 - 5 - 10 - 5); // 50 still in the jar
@@ -104,14 +105,21 @@ describe('treat jar', () => {
   it('treats past 7 in a week drain 5 more each', () => {
     const sunNight = new Date('2025-11-16T10:00:00Z');
     const treatLogs = Array.from({ length: 9 }, (_, i) => t(`x${i}`, addDays('2025-11-10', i % 7)));
-    const s = summarizeKid(kid, data({ treatLogs, settings: on }), sunNight);
+    const s = summarizeKid(tk, data({ treatLogs, settings: on }), sunNight);
     expect(s.treats.extra).toBe(2);
     expect(s.treats.minutes).toBe(2 * 0 + 5 * 5 - 10); // Mon/Tue had 2 (0 each), other 5 days had 1 (5 each), minus 2 extras
   });
   it("doesn't count days before the tracker started", () => {
-    const s = summarizeKid(kid, data({ settings: { ...settings, treats_from: '2025-11-12' } }), wedMorning);
+    const s = summarizeKid(tk, data({ settings: { ...settings, treats_from: '2025-11-12' } }), wedMorning);
     expect(s.treats.shields.slice(0, 2).map((x) => x.state)).toEqual(['off', 'off']);
     expect(s.treats.jarFull).toBe(50);
+  });
+  it('adds nothing and shows as off when switched off for a child', () => {
+    const treatLogs = [t('a', '2025-11-10')];
+    const s = summarizeKid(kid, data({ treatLogs, settings: on }), wedMorning);
+    expect(s.treats.on).toBe(false);
+    expect(s.treats.minutes).toBe(0);
+    expect(s.tech.total).toBe(210);
   });
 });
 

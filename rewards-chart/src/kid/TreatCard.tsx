@@ -26,6 +26,22 @@ function Jar({ fraction }: { fraction: number }) {
 
 /** Treat jar: the week's bonus minutes start full and drain with every treat; shields show each day. */
 export function TreatJar({ t, color, busy, onAdd }: { t: TreatWeek; color: string; busy?: boolean; onAdd(): void }) {
+  if (!t.on) {
+    return (
+      <section className="panel treats tj-card tj-off area-treats" aria-label="Treat jar: switched off">
+        <div className="tj-top">
+          <Jar fraction={0} />
+          <div className="tj-text">
+            <h2>TREAT JAR</h2>
+            <span className="tj-big"><b>OFF</b></span>
+            <small>Not switched on yet</small>
+          </div>
+        </div>
+        <small className="tj-today">Mum or Dad can turn this on</small>
+        <button className="tr-add" disabled>I HAD A TREAT</button>
+      </section>
+    );
+  }
   const todayState = t.today === 0 ? 'Treat-free so far today: +10' : t.today === 1 ? '1 treat today: +5 instead of +10' : `${t.today} treats today: no bonus today`;
   return (
     <section className="panel treats tj-card area-treats" style={{ '--kid': color } as CSSProperties} aria-label={`Treat jar: ${t.jarLeft} of ${t.jarFull} minutes left`}>

@@ -888,3 +888,7 @@ button:disabled { cursor: default; }
 .pet2-name small { white-space: nowrap; }
 .pet2-title { flex: 1; display: flex; align-items: center; }
 .kid-grid.has-treats .area-pet.pet2 { padding: 14px; min-height: 0; }
+
+/* Treat jar switched off: grey and not tappable */
+.tj-card.tj-off { filter: grayscale(1); opacity: 0.5; }
+.tj-card.tj-off .tr-add { cursor: default; }

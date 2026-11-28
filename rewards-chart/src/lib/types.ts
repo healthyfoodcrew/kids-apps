@@ -28,6 +28,7 @@ export interface Kid {
   tech_ban_until?: string | null; // null while banned = until a parent lifts it
   tech_ban_reason?: string;
   tech_ban_started_at?: string | null;
+  treats_on?: boolean; // treat jar switched on for this child
   sort: number;
 }
 

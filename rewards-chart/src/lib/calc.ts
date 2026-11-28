@@ -29,6 +29,7 @@ export interface TreatWeek {
   jarLeft: number; // minutes still in the jar after treats so far
   minutes: number; // kept so far (days up to today): goes into tech time
   todayIds: string[]; // today's entries (newest last), so a parent can undo one
+  on: boolean; // switched on for this child (off = shown greyed out, adds nothing)
 }
 
 export const TREATS_PER_WEEK = 7;
@@ -73,6 +74,7 @@ export function treatWeek(kidId: string, data: FamilyData, ws: string, today: st
     jarLeft: Math.max(0, jarFull - drainedAll - extra * TREAT_MINUTES),
     minutes: keptSoFar - extra * TREAT_MINUTES,
     todayIds: todays.map((t) => t.id),
+    on: true,
   };
 }
 
@@ -466,7 +468,8 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
   const techGiven = sum(weekTech.filter((a) => a.amount > 0).map((a) => Number(a.amount)));
   const techTaken = -sum(weekTech.filter((a) => a.amount < 0).map((a) => Number(a.amount)));
   const ban = activeBan(kid, now);
-  const treats = treatWeek(kid.id, data, ws, today);
+  const tw = treatWeek(kid.id, data, ws, today);
+  const treats: TreatWeek = kid.treats_on ? tw : { ...tw, on: false, minutes: 0, jarFull: 0, jarLeft: 0 };
   const allowance = Math.max(0, kid.weekly_tech_minutes + techEarned + techGiven - techTaken + treats.minutes);
   const weekSessions = (data.techSessions ?? []).filter(
     (t) => t.kid_id === kid.id && inWeek(localParts(new Date(t.started_at), settings.timezone).day, ws),
