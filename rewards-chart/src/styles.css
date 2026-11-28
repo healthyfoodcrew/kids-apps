@@ -734,3 +734,23 @@ button:disabled { cursor: default; }
 .tr-rules b { font-weight: 900; padding: 1px 6px; border-radius: 6px; margin-right: 4px; }
 .tr-rules b.g { background: var(--green); color: var(--green-ink); }
 .tr-rules b.r { background: #FF6B6B; color: #fff; }
+.tr-strip { flex-direction: row !important; align-items: center; gap: 14px !important; padding: 12px 16px; }
+.tr-strip-left { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.tr-strip-left h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1; }
+.tr-strip-left small { font-size: 12px; font-weight: 800; color: var(--muted); }
+.tr-strip .tr-week { flex: 1; min-width: 0; }
+.tr-strip .tr-add { margin: 0; height: 44px; padding: 0 16px; flex-shrink: 0; }
+.tr-compact { gap: 8px !important; padding: 14px; }
+.tr-compact .tr-head h2 { font-size: 20px; }
+.tr-compact .tr-add { height: 42px; font-size: 16px; }
+/* Make room for the treat strip */
+.kid-grid.has-treats .bonus-btn .tap-hint { display: none; }
+.tr-strip { padding: 8px 14px !important; }
+.tr-strip .tr-add { height: 40px; }
+.tr-strip .tr-day { padding: 2px 0; }
+.kid-grid.has-treats .quest-grid { grid-auto-rows: 122px; gap: 10px; }
+.kid-grid.has-treats .bonus .panel-head { margin-bottom: 8px; }
+.kid-grid.has-treats .pet-dog svg { width: 88px; height: 110px; }
+.kid-grid.has-treats .pet { padding-top: 12px; padding-bottom: 12px; }
+main:has(.kid-grid.has-treats) { padding-bottom: 4px; }
+.kid-grid.has-treats .area-money { padding-bottom: 14px; }

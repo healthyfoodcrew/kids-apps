@@ -14,8 +14,48 @@ const COOKIE = (filled: boolean, size = 34) => (
 export type TreatDay = { day: string; count: number; status: 'good' | 'over' | 'today' | 'future' };
 
 /** Treat tracker: one treat a day earns +5 min tech, every extra loses 5 min. */
-export function TreatCard({ days, todayCount, earned, lost, onAdd, color }: { days: TreatDay[]; todayCount: number; earned: number; lost: number; onAdd(): void; color: string }) {
+export function TreatCard({ days, todayCount, earned, lost, onAdd, color, variant = 'tile' }: { days: TreatDay[]; todayCount: number; earned: number; lost: number; onAdd(): void; color: string; variant?: 'tile' | 'strip' | 'compact' }) {
   const net = earned - lost;
+  const week = (
+    <div className="tr-week">
+      {days.map((d, i) => (
+        <span key={d.day} className={`tr-day ${d.status}`} title={d.day}>
+          <i>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</i>
+          <b>{d.status === 'good' ? '+5' : d.status === 'over' ? `−${(d.count - 1) * 5}` : d.status === 'today' ? `${d.count}` : ''}</b>
+        </span>
+      ))}
+    </div>
+  );
+  const netChip = <span className={`tr-net ${net >= 0 ? 'up' : 'down'}`}>{net >= 0 ? `+${net}` : `−${-net}`} MIN</span>;
+  if (variant === 'strip') {
+    return (
+      <section className="panel treats tr-strip area-treats" style={{ '--kid': color } as CSSProperties} aria-label="Treat tracker">
+        <div className="tr-strip-left">
+          {COOKIE(todayCount >= 1, 40)}
+          <div>
+            <h2>TREATS</h2>
+            <small>{todayCount}/1 today · 1 a day = +5 min · extras −5</small>
+          </div>
+        </div>
+        {week}
+        {netChip}
+        <button className="tr-add" onClick={onAdd}>+ TREAT</button>
+      </section>
+    );
+  }
+  if (variant === 'compact') {
+    return (
+      <section className="panel treats tr-compact area-treats" style={{ '--kid': color } as CSSProperties} aria-label="Treat tracker">
+        <div className="tr-head"><h2>TREATS</h2>{netChip}</div>
+        <div className="tr-today">
+          {COOKIE(todayCount >= 1, 30)}
+          <span className="tr-today-text"><b>{todayCount}/1</b><small>1 a day = +5 · extras −5</small></span>
+        </div>
+        {week}
+        <button className="tr-add" onClick={onAdd}>+ I HAD A TREAT</button>
+      </section>
+    );
+  }
   return (
     <section className="panel treats area-treats" style={{ '--kid': color } as CSSProperties} aria-label="Treat tracker">
       <div className="tr-head">
