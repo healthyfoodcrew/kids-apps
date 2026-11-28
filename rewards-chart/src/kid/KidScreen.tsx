@@ -7,7 +7,7 @@ import { summarizeKid, timerState } from '../lib/calc';
 import { useFamily, useNow } from '../lib/store';
 import { formatMoneyShort, localParts } from '../lib/time';
 import type { Job } from '../lib/types';
-import { TreatStrip } from './TreatCard';
+import { TreatJar } from './TreatCard';
 import { Bone, Confetti, DogSitting, PawPrint, StarTrack, TILE_COLORS, TimerCard } from './parts';
 import { TechCard } from './TechCard';
 
@@ -99,11 +99,13 @@ export function KidScreen() {
     setToast(
       err ??
         (n > 7
-          ? 'That’s an extra treat: −5 min tech time'
-          : s!.treats.today >= 1
-            ? `Treat ${n} of 7. That’s 2 today, so no bonus minutes for today`
-            : `Treat logged: +5 today instead of +10. ${7 - n} left this week`),
-    );
+          ? 'More than 7 treats this week: that costs extra minutes from your jar'
+          : s!.treats.today === 0
+            ? 'That cost 5 min from your jar. Shield cracked for today'
+            : s!.treats.today === 1
+              ? 'Second treat today: shield broken, no treat bonus today'
+              : 'Your shield is already broken today'),
+        );
   }
 
   async function tapUndo(id: string) {
@@ -287,14 +289,7 @@ export function KidScreen() {
           </div>
         </section>
 
-        <TreatStrip
-          used={s.treats.used}
-          minutes={s.treats.minutes}
-          today={s.treats.today}
-          color={color}
-          busy={busy === 'treat'}
-          onAdd={tapTreat}
-        />
+        <TreatJar t={s.treats} color={color} busy={busy === 'treat'} onAdd={tapTreat} />
 
         <section className="panel bonus area-bonus" aria-label="Bonus jobs">
           <div className="panel-head">

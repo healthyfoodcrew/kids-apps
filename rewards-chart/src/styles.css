@@ -787,3 +787,23 @@ button:disabled { cursor: default; }
 .tr-mins small { color: inherit; opacity: 0.85; }
 .kid-grid.has-treats .pet-tag { letter-spacing: 0.04em; white-space: nowrap; }
 .tr-card .tr-c svg { width: 36px; height: 36px; }
+/* Treat jar */
+.tj-card { display: flex; flex-direction: column; gap: 8px; }
+.tj-top { display: flex; align-items: center; gap: 12px; }
+.tj-jar { width: 68px; height: 86px; flex-shrink: 0; }
+.tj-text { display: flex; flex-direction: column; line-height: 1.05; }
+.tj-text h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 20px; letter-spacing: 0.06em; color: #FF8CC0; }
+.tj-big { font-family: var(--display); font-size: 18px; color: #7CF27C; }
+.tj-big b { font-weight: 400; font-size: 44px; }
+.tj-text small, .tj-today { font-size: 12px; font-weight: 800; color: var(--muted); }
+.tj-shields { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.tj-day { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.tj-day i { font-style: normal; font-size: 10px; font-weight: 900; color: var(--muted); margin-top: 1px; }
+.tj-day.today i { color: #FFC94A; }
+.sh-full { fill: #FFC94A; stroke: #FFE59A; }
+.sh-today { fill: rgba(255, 201, 74, 0.25); stroke: #FFC94A; }
+.sh-cracked { fill: #F2B640; stroke: #A87400; opacity: 0.85; }
+.sh-broken { fill: #FF6B6B; stroke: #B3262E; }
+.sh-future { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-dasharray: 3 2; }
+.sh-off { fill: rgba(255, 255, 255, 0.06); stroke: rgba(255, 255, 255, 0.12); }
+.tj-card .tr-add { margin-top: auto; height: 44px; width: 100%; font-size: 16px; }

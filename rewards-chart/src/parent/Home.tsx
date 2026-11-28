@@ -92,8 +92,8 @@ export function ParentHome() {
               <div key={s.kid.id} className="p-row">
                 <KidDot name={s.kid.name} color={inkOf(s.kid.color)} />
                 <div className="grow">
-                  <div className="t">{s.kid.name} · {tr.used} of 7 used{tr.extra ? ` (${tr.extra} extra)` : ''}</div>
-                  <div className="m">{tr.today} today · {tr.minutes >= 0 ? `+${tr.minutes}` : `−${-tr.minutes}`} min this week</div>
+                  <div className="t">{s.kid.name} · {tr.jarLeft} of {tr.jarFull} min left in jar</div>
+                  <div className="m">{tr.today} treat{tr.today === 1 ? '' : 's'} today · {tr.used} this week{tr.extra ? ` (${tr.extra} over 7)` : ''}</div>
                 </div>
                 <button className="p-btn" style={{ padding: '6px 12px' }} disabled={!lastToday || busy === `tr-${s.kid.id}`} onClick={() => act(`tr-${s.kid.id}`, () => removeTreat(lastToday))} aria-label={`Remove one of ${s.kid.name}'s treats today`}>−</button>
                 <button className="p-btn" style={{ padding: '6px 12px' }} disabled={busy === `tr-${s.kid.id}`} onClick={() => act(`tr-${s.kid.id}`, () => addTreat(s.kid.id))} aria-label={`Add a treat for ${s.kid.name} today`}>+</button>
@@ -101,7 +101,7 @@ export function ParentHome() {
             );
           })}
         </div>
-        <div className="p-empty" style={{ textAlign: 'left', padding: '6px 2px', fontSize: 13 }}>No treat = +10 min · 1 treat = +5 · 2 or more = nothing · past 7 a week = −5 each.</div>
+        <div className="p-empty" style={{ textAlign: 'left', padding: '6px 2px', fontSize: 13 }}>Jar fills with 10 min a day. Each treat drains 5 (2 or more drains that day's 10). Past 7 a week: −5 each.</div>
       </section>
 
       {/* Pocket money days: tap a day to overrule it (Auto → Pay → No pay). */}

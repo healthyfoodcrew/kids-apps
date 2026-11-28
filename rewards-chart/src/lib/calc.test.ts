@@ -87,24 +87,31 @@ describe('bonus jobs needed for pocket money', () => {
   });
 });
 
-describe('treats', () => {
+describe('treat jar', () => {
   const t = (id: string, day: string) => ({ id, kid_id: 'k1', day, created_at: `${day}T01:00:00Z` });
-  it('no treat = +10, one = +5, two or more = nothing, past 7 = -5 each (finished days only)', () => {
+  const on = { ...settings, treats_from: '2025-01-01' };
+  it('each day puts 10 min in the jar; each treat drains 5, two or more drains the lot', () => {
     const friMorning = new Date('2025-11-13T21:00:00Z'); // Fri 14 Nov
-    // Mon 0, Tue 1, Wed 3, Thu 1 -> 10 + 5 + 0 + 5 = 20
+    // Mon 0, Tue 1, Wed 3, Thu 1, Fri (today) 0
     const treatLogs = [t('a', '2025-11-11'), t('b', '2025-11-12'), t('c', '2025-11-12'), t('d', '2025-11-12'), t('e', '2025-11-13')];
-    const on = { ...settings, treats_from: '2025-01-01' };
     const s = summarizeKid(kid, data({ treatLogs, settings: on }), friMorning);
-    expect(s.treats).toMatchObject({ used: 5, left: 2, extra: 0, goodDays: 3, treatFreeDays: 1, minutes: 20 });
-    expect(s.tech.total).toBe(210 + 20);
-    const lots = [...treatLogs, t('f', '2025-11-13'), t('g', '2025-11-13'), t('h', '2025-11-13'), t('i', '2025-11-14')];
-    const over = summarizeKid(kid, data({ treatLogs: lots, settings: on }), friMorning);
-    expect(over.treats).toMatchObject({ used: 9, extra: 2, today: 1 });
-    expect(over.treats.minutes).toBe((2 + 1 - 2) * 5); // Mon +10, Tue +5, Wed 0, Thu 0, minus 2 extras
+    expect(s.treats.shields.map((x) => x.state)).toEqual(['full', 'cracked', 'broken', 'cracked', 'today', 'future', 'future']);
+    expect(s.treats.jarFull).toBe(70);
+    expect(s.treats.jarLeft).toBe(70 - 5 - 10 - 5); // 50 still in the jar
+    expect(s.treats.minutes).toBe(10 + 5 + 0 + 5 + 10); // kept so far, incl. today: 30
+    expect(s.tech.total).toBe(210 + 30);
+  });
+  it('treats past 7 in a week drain 5 more each', () => {
+    const sunNight = new Date('2025-11-16T10:00:00Z');
+    const treatLogs = Array.from({ length: 9 }, (_, i) => t(`x${i}`, addDays('2025-11-10', i % 7)));
+    const s = summarizeKid(kid, data({ treatLogs, settings: on }), sunNight);
+    expect(s.treats.extra).toBe(2);
+    expect(s.treats.minutes).toBe(2 * 0 + 5 * 5 - 10); // Mon/Tue had 2 (0 each), other 5 days had 1 (5 each), minus 2 extras
   });
   it("doesn't count days before the tracker started", () => {
     const s = summarizeKid(kid, data({ settings: { ...settings, treats_from: '2025-11-12' } }), wedMorning);
-    expect(s.treats.goodDays).toBe(0);
+    expect(s.treats.shields.slice(0, 2).map((x) => x.state)).toEqual(['off', 'off']);
+    expect(s.treats.jarFull).toBe(50);
   });
 });
 
