@@ -848,3 +848,43 @@ button:disabled { cursor: default; }
 .kid-grid.has-treats .needed-row .mw-label { flex-basis: auto; font-size: 10px; }
 .kid-grid.has-treats .needed { font-size: 12px; padding: 3px 8px; }
 .kid-grid.has-treats .star-steps { padding-top: 2px; }
+
+/* Tech time v2: big hours + a bar of where the minutes came from */
+.tech.t2 { border: 3px solid #4FB8FF; color: #fff; background: radial-gradient(120% 90% at 100% 0%, rgba(79,184,255,0.18), transparent 60%), var(--panel); justify-content: flex-start; gap: 10px; }
+.tech.t2 .title { color: #fff; }
+.tech.t2 .title svg { color: #4FB8FF; }
+.t2-opens { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: var(--panel-2); color: #BFD8FF; font-size: 12px; font-weight: 900; letter-spacing: 0.06em; }
+.t2-meter { display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: center; }
+.t2-big { display: flex; align-items: baseline; gap: 6px; line-height: 1; }
+.t2-big b { font-family: var(--display); font-weight: 400; font-size: 72px; color: #fff; }
+.t2-big span { font-family: var(--display); font-size: 26px; color: #4FB8FF; margin-right: 10px; }
+.t2-meter.compact .t2-big b { font-size: 56px; }
+.t2-label { font-size: 13px; font-weight: 900; letter-spacing: 0.12em; color: var(--muted); }
+.t2-bar { position: relative; display: flex; gap: 3px; height: 26px; border-radius: 13px; overflow: hidden; background: var(--panel-2); margin-top: 8px; }
+.t2-bar span { min-width: 6px; }
+.t2-lost { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, #FF6B6B 0 6px, #B3262E 6px 12px); border-left: 3px solid var(--panel); }
+.t2-key { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 4px; }
+.t2-key span { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 800; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t2-key span b { margin-left: auto; color: #fff; font-weight: 900; }
+.t2-key i { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
+.t2-key .lost i { background: #FF6B6B; }
+.t2-key .lost b { color: #FF8A8A; }
+
+/* Bruno card v2 */
+.pet2 { border-radius: 26px; padding: 14px; background: #FFE8CC; color: #4A2A14; box-shadow: 0 6px 0 #D9A066; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pet2.done { background: #D8F7D0; color: #1D4D1A; box-shadow: 0 6px 0 #7FCB72; }
+.pet2-head { display: flex; align-items: center; gap: 10px; }
+.pet2-face { width: 62px; height: 62px; border-radius: 50%; background: #FFD29E; display: grid; place-items: end center; overflow: hidden; flex-shrink: 0; border: 3px solid #fff; }
+.pet2.done .pet2-face { background: #A8E89B; }
+.pet2-face svg { width: 52px; height: auto; transform: translateY(8px); }
+.pet2-name { display: flex; flex-direction: column; line-height: 1.05; }
+.pet2-name b { font-family: var(--display); font-weight: 400; font-size: 24px; letter-spacing: 0.04em; }
+.pet2-name small { font-size: 11px; font-weight: 900; letter-spacing: 0.1em; opacity: 0.7; }
+.pet2-title { font-family: var(--display); font-size: 19px; line-height: 1.1; }
+.pet2-buttons { margin-top: auto; display: flex; gap: 8px; }
+.pet2-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 44px; border: 0; border-radius: 14px; background: #FF8A3D; color: #fff; font-family: var(--display); font-size: 15px; letter-spacing: 0.02em; box-shadow: 0 4px 0 #C25A16; padding: 0 8px; white-space: nowrap; }
+.pet2-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #C25A16; }
+.pet2-btn.done { background: #3FBF4A; box-shadow: 0 4px 0 #23802B; }
+.pet2-name small { white-space: nowrap; }
+.pet2-title { flex: 1; display: flex; align-items: center; }
+.kid-grid.has-treats .area-pet.pet2 { padding: 14px; min-height: 0; }

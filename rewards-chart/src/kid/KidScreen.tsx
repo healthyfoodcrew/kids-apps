@@ -8,7 +8,7 @@ import { useFamily, useNow } from '../lib/store';
 import { formatMoneyShort, localParts } from '../lib/time';
 import type { Job } from '../lib/types';
 import { TreatJar } from './TreatCard';
-import { Bone, Confetti, DogSitting, PawPrint, StarTrack, TILE_COLORS, TimerCard } from './parts';
+import { Confetti, DogSitting, PawPrint, StarTrack, TILE_COLORS, TimerCard } from './parts';
 import { TechCard } from './TechCard';
 
 export function KidScreen() {
@@ -254,38 +254,38 @@ export function KidScreen() {
           onAsk={() => techAction(() => requestTech(kid.id))}
         />
 
-        <section className={`pet area-pet${petDone ? ' done' : ''}`} aria-label={`${petName}'s task`}>
-          <span className="pet-bone"><Bone size={64} /></span>
-          <span className="pet-dog"><DogSitting width={112} happy={petDone} /></span>
-          <div className="pet-body">
-            <span className="pet-tag">
-              {petName.toUpperCase()}'S TASK · {petDone ? 'DONE' : period === 'morning' ? 'MORNING' : 'AFTERNOON'}
+        <section className={`pet2 area-pet${petDone ? ' done' : ''}`} aria-label={`${petName}'s task`}>
+          <div className="pet2-head">
+            <span className="pet2-face"><DogSitting width={56} happy={petDone} /></span>
+            <span className="pet2-name">
+              <b>{petName.toUpperCase()}</b>
+              <small>{petDone ? 'ALL DONE!' : period === 'morning' ? 'MORNING JOB' : 'AFTERNOON JOB'}</small>
             </span>
-            {petTasks.length === 0 ? (
-              <div className="pet-title">{petName} is all sorted!</div>
-            ) : petDone ? (
-              <div className="pet-title">Thanks {kid.name}! Woof!</div>
-            ) : (
-              <div className="pet-title">{petTasks.filter((t) => !t.done).map((t) => t.job.title).join(' + ')}</div>
-            )}
-            <div className="pet-buttons">
-              {petTasks.map((t) => (
-                <button
-                  key={t.job.id}
-                  className={`pet-btn${t.done ? ' done' : ''}`}
-                  aria-pressed={t.done}
-                  aria-label={t.done ? `${t.job.title}: done (tap to undo)` : `I did it: ${t.job.title}`}
-                  disabled={busy === t.job.id}
-                  onClick={() => tapQuest(t.job, t.completion?.id)}
-                >
-                  {t.done ? (
-                    <><Icon d={UI_ICONS.check} size={20} strokeWidth={3.4} />DONE!</>
-                  ) : (
-                    <><PawPrint size={20} />{petTasks.length > 1 ? t.job.title.split(' ')[0].toUpperCase() : 'I DID IT'}</>
-                  )}
-                </button>
-              ))}
-            </div>
+          </div>
+          <div className="pet2-title">
+            {petTasks.length === 0
+              ? `${petName} is all sorted!`
+              : petDone
+                ? `Thanks ${kid.name}! Woof!`
+                : petTasks.filter((t) => !t.done).map((t) => t.job.title).join(' + ')}
+          </div>
+          <div className="pet2-buttons">
+            {petTasks.map((t) => (
+              <button
+                key={t.job.id}
+                className={`pet2-btn${t.done ? ' done' : ''}`}
+                aria-pressed={t.done}
+                aria-label={t.done ? `${t.job.title}: done (tap to undo)` : `I did it: ${t.job.title}`}
+                disabled={busy === t.job.id}
+                onClick={() => tapQuest(t.job, t.completion?.id)}
+              >
+                {t.done ? (
+                  <><Icon d={UI_ICONS.check} size={18} strokeWidth={3.4} />{petTasks.length > 1 ? t.job.title.split(' ')[0].toUpperCase() : 'DONE!'}</>
+                ) : (
+                  <><PawPrint size={18} />{petTasks.length > 1 ? t.job.title.split(' ')[0].toUpperCase() : 'I DID IT'}</>
+                )}
+              </button>
+            ))}
           </div>
         </section>
 

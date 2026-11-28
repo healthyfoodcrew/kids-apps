@@ -48,17 +48,6 @@ export function TechCard({
     if (prev > 0 && prev <= 3 && now === 0) playTimesUp();
     last.current = now;
   }, [t.sessionLeft, t.running]);
-  const log = (
-    <div className="log">
-      {t.earned > 0 && <span className="plus">+{t.earned} min from your stars</span>}
-      {t.treats !== 0 && <span className={t.treats > 0 ? 'plus' : 'minus'}>{t.treats > 0 ? `+${t.treats}` : `−${-t.treats}`} min from treats</span>}
-      {t.given > 0 && <span className="plus">+{t.given} min from Mum or Dad</span>}
-      {t.takenReasons.slice(0, 1).map((a) => (
-        <span key={a.id} className="minus">−{Math.abs(a.amount)} min{a.reason ? `: ${a.reason}` : ''}</span>
-      ))}
-    </div>
-  );
-
   if (t.ban) {
     return (
       <section className="panel tech dead area-tech" aria-label="Tech time banned">
@@ -80,14 +69,12 @@ export function TechCard({
     const nextFree = [6, 7, 1, 2, 3, 4, 5].find((d) => !settings.school_days.includes(d) && d > wd) ?? 6;
     const dayName = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][nextFree - 1];
     return (
-      <section className="panel tech t-locked area-tech" aria-label="Tech time, weekends only">
+      <section className="panel tech t-locked t2 area-tech" aria-label="Tech time, weekends only">
         <div className="row">
-          <span className="title"><Icon d={UI_ICONS.lock} size={22} strokeWidth={2.2} />TECH TIME</span>
-          <span className="status">WEEKENDS ONLY</span>
+          <span className="title"><Icon d={UI_ICONS.gamepad} size={26} strokeWidth={1.9} />TECH TIME</span>
+          <span className="t2-opens"><Icon d={UI_ICONS.lock} size={14} strokeWidth={2.6} />OPENS {dayName.slice(0, 3).toUpperCase()}</span>
         </div>
-        <div className="mins"><span className="big">{mins}</span><span className="unit">MIN SAVED</span></div>
-        <div className="note">Opens {dayName} once Mum or Dad says yes. Every 10 stars adds more!</div>
-        {log}
+        <TechMeter t={t} mins={mins} label="SAVED FOR THE WEEKEND" />
       </section>
     );
   }
@@ -133,7 +120,7 @@ export function TechCard({
           <div className="note">left this week</div>
         </>
       ) : (
-        <div className="mins"><span className="big">{mins}</span><span className="unit">MIN LEFT</span></div>
+        <TechMeter t={t} mins={mins} label="READY TO PLAY" compact />
       )}
       {morningLeft > 0 ? (
         <button className="t-btn wait" disabled>
@@ -227,6 +214,51 @@ function TimePicker({ maxSeconds, onPick, onClose }: { maxSeconds: number; onPic
         )}
         <button className="tp-cancel" onClick={onClose}>NOT NOW</button>
       </div>
+    </div>
+  );
+}
+
+function hm(mins: number): { h: number; m: number } {
+  return { h: Math.floor(mins / 60), m: mins % 60 };
+}
+
+/** Big "4 HR 15 MIN" plus a coloured bar showing where the minutes came from. */
+function TechMeter({ t, mins, label, compact }: { t: KidSummary['tech']; mins: number; label: string; compact?: boolean }) {
+  const treatsPlus = Math.max(0, t.treats);
+  const lost = t.taken + Math.max(0, -t.treats);
+  const parts = [
+    { key: 'week', n: t.base, label: 'Weekly', color: '#4FB8FF' },
+    { key: 'stars', n: t.earned, label: 'Stars', color: '#FFC94A' },
+    { key: 'treats', n: treatsPlus, label: 'Treat jar', color: '#7CF27C' },
+    { key: 'given', n: t.given, label: 'Mum & Dad', color: '#C792FF' },
+  ].filter((p) => p.n > 0);
+  const gross = parts.reduce((a, p) => a + p.n, 0) || 1;
+  const { h, m } = hm(mins);
+  return (
+    <div className={`t2-meter${compact ? ' compact' : ''}`}>
+      <div className="t2-big">
+        {h > 0 && <><b>{h}</b><span>HR</span></>}
+        {(m > 0 || h === 0) && <><b>{m}</b><span>MIN</span></>}
+      </div>
+      <div className="t2-label">{label}</div>
+      {!compact && (
+        <>
+          <div className="t2-bar" aria-hidden="true">
+            {parts.map((p) => (
+              <span key={p.key} style={{ flexGrow: p.n, background: p.color }} />
+            ))}
+            {lost > 0 && <i className="t2-lost" style={{ width: `${Math.min(100, (lost / gross) * 100)}%` }} />}
+          </div>
+          <div className="t2-key">
+            {parts.map((p) => (
+              <span key={p.key}><i style={{ background: p.color }} />{p.label} <b>+{p.n}</b></span>
+            ))}
+            {lost > 0 && (
+              <span className="lost"><i />Taken away <b>−{lost}</b></span>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
