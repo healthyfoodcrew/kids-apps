@@ -86,9 +86,8 @@ button:disabled { cursor: default; }
   gap: 12px 16px;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-template-areas:
-    'money money money money timer timer'
-    'money money money money pet pet'
-    'tech tech tech treats treats treats'
+    'money money money tech tech tech'
+    'pet pet treats treats timer timer'
     'quests quests quests quests quests quests'
     'bonus bonus bonus bonus bonus bonus';
   grid-template-rows: auto auto auto auto auto;
@@ -105,7 +104,7 @@ button:disabled { cursor: default; }
   .kid-screen { padding: 16px; gap: 12px; }
   .kid-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'money' 'timer' 'pet' 'tech' 'treats' 'quests' 'bonus';
+    grid-template-areas: 'money' 'tech' 'pet' 'treats' 'timer' 'quests' 'bonus';
     grid-template-rows: none;
   }
   .kid-hello h1 { font-size: 30px; }
@@ -814,3 +813,38 @@ button:disabled { cursor: default; }
 .tj-card .tj-jar { width: 84px; height: 106px; }
 .tj-card .tj-big b { font-size: 52px; }
 .tj-today { font-size: 14px !important; }
+
+/* Even layout: money + tech side by side; Bruno, treats, school time in one row */
+.kid-grid.has-treats > .area-money, .kid-grid.has-treats > .area-tech,
+.kid-grid.has-treats > .area-pet, .kid-grid.has-treats > .area-treats, .kid-grid.has-treats > .area-timer { min-width: 0; }
+.kid-grid.has-treats .tj-card { padding: 14px; gap: 6px; }
+.kid-grid.has-treats .tj-top { gap: 8px; }
+.kid-grid.has-treats .tj-card .tj-jar { width: 52px; height: 66px; }
+.kid-grid.has-treats .tj-text h2 { font-size: 17px; }
+.kid-grid.has-treats .tj-card .tj-big b { font-size: 38px; }
+.kid-grid.has-treats .tj-big { font-size: 15px; }
+.kid-grid.has-treats .tj-text small { font-size: 11px; }
+.kid-grid.has-treats .tj-today { font-size: 12px !important; }
+.kid-grid.has-treats .tj-card .tr-add { height: 40px; font-size: 13px; padding: 0 6px; }
+/* Compact stars card so it sits evenly beside tech time */
+.kid-grid.has-treats .area-money { padding: 16px 18px; gap: 8px; }
+.kid-grid.has-treats .money-top { gap: 10px; }
+.kid-grid.has-treats .money-amount { flex-wrap: nowrap; gap: 8px; align-items: baseline; }
+.kid-grid.has-treats .money-amount .big { font-size: 50px; }
+.kid-grid.has-treats .money-amount .label { font-size: 22px; }
+.kid-grid.has-treats .to-go { padding: 8px 12px; border-radius: 16px; }
+.kid-grid.has-treats .to-go .big { font-size: 30px; }
+.kid-grid.has-treats .to-go .small { font-size: 11px; }
+.kid-grid.has-treats .money-foot { font-size: 14px; }
+.kid-grid.has-treats .money-week { gap: 5px; flex-wrap: nowrap; }
+.kid-grid.has-treats .money-week .mw-label { display: none; }
+.kid-grid.has-treats .money-week .md { width: 29px; height: 29px; }
+.kid-grid.has-treats .money-week .md i { font-size: 12px; }
+.kid-grid.has-treats .money-week .md-pay { padding: 3px 8px; margin-left: 2px; }
+.kid-grid.has-treats .money-week .md-pay b { font-size: 19px; }
+.kid-grid.has-treats .money-week .md-pay small { font-size: 8px; }
+.kid-grid.has-treats .star-steps .step-label { font-size: 11px; }
+.kid-grid.has-treats .area-tech { padding: 16px 18px; }
+.kid-grid.has-treats .needed-row .mw-label { flex-basis: auto; font-size: 10px; }
+.kid-grid.has-treats .needed { font-size: 12px; padding: 3px 8px; }
+.kid-grid.has-treats .star-steps { padding-top: 2px; }
