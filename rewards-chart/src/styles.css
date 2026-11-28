@@ -796,14 +796,21 @@ button:disabled { cursor: default; }
 .tj-big { font-family: var(--display); font-size: 18px; color: #7CF27C; }
 .tj-big b { font-weight: 400; font-size: 44px; }
 .tj-text small, .tj-today { font-size: 12px; font-weight: 800; color: var(--muted); }
-.tj-shields { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-.tj-day { display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.tj-day i { font-style: normal; font-size: 10px; font-weight: 900; color: var(--muted); margin-top: 1px; }
-.tj-day.today i { color: #FFC94A; }
-.sh-full { fill: #FFC94A; stroke: #FFE59A; }
-.sh-today { fill: rgba(255, 201, 74, 0.25); stroke: #FFC94A; }
-.sh-cracked { fill: #F2B640; stroke: #A87400; opacity: 0.85; }
-.sh-broken { fill: #FF6B6B; stroke: #B3262E; }
-.sh-future { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-dasharray: 3 2; }
-.sh-off { fill: rgba(255, 255, 255, 0.06); stroke: rgba(255, 255, 255, 0.12); }
+.tj-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.tj-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 36px; border-radius: 11px; background: var(--panel-2); line-height: 1.1; border: 2px solid transparent; }
+.tj-chip i { font-style: normal; font-size: 10px; font-weight: 900; color: var(--muted); }
+.tj-chip b { font-size: 13px; font-weight: 900; min-height: 14px; }
+.tj-chip.full { background: var(--green); }
+.tj-chip.full i, .tj-chip.full b { color: var(--green-ink); }
+.tj-chip.cracked { background: #FFC94A; }
+.tj-chip.cracked i, .tj-chip.cracked b { color: #3a2600; }
+.tj-chip.broken { background: #FF6B6B; }
+.tj-chip.broken i, .tj-chip.broken b { color: #fff; }
+.tj-chip.today { border-color: #FFC94A; }
+.tj-chip.today b { color: #7CF27C; }
+.tj-chip.future { opacity: 0.5; }
+.tj-chip.off { opacity: 0.25; }
 .tj-card .tr-add { margin-top: auto; height: 44px; width: 100%; font-size: 16px; }
+.tj-card .tj-jar { width: 84px; height: 106px; }
+.tj-card .tj-big b { font-size: 52px; }
+.tj-today { font-size: 14px !important; }

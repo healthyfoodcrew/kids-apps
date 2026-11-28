@@ -101,10 +101,10 @@ export function KidScreen() {
         (n > 7
           ? 'More than 7 treats this week: that costs extra minutes from your jar'
           : s!.treats.today === 0
-            ? 'That cost 5 min from your jar. Shield cracked for today'
+            ? 'That cost 5 min from your jar. +5 today instead of +10'
             : s!.treats.today === 1
-              ? 'Second treat today: shield broken, no treat bonus today'
-              : 'Your shield is already broken today'),
+              ? 'Second treat today: no treat bonus today'
+              : 'No treat bonus left today'),
         );
   }
 
