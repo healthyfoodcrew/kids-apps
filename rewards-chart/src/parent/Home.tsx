@@ -114,8 +114,8 @@ export function ParentHome() {
               <div key={s.kid.id} className="p-row" style={{ flexWrap: 'wrap' }}>
                 <KidDot name={s.kid.name} color={inkOf(s.kid.color)} />
                 <div className="grow">
-                  <div className="t">{s.kid.name} · {tr.jarLeft}/{tr.jarFull} min</div>
-                  <div className="m">{tr.today} treat{tr.today === 1 ? '' : 's'} today · {tr.used} this week{tr.extra ? ` (${tr.extra} over 7)` : ''}</div>
+                  <div className="t">{s.kid.name} · {tr.jar}/{tr.max} min in jar</div>
+                  <div className="m">{tr.today} treat{tr.today === 1 ? '' : 's'} today · {tr.used}/{tr.limit} this week{tr.lidOn ? ' · lid on' : ` · +${tr.tonight} tonight`}</div>
                 </div>
                 <button className="p-btn" style={{ padding: '6px 12px' }} disabled={!lastToday || busy === `tr-${s.kid.id}`} onClick={() => act(`tr-${s.kid.id}`, () => removeTreat(lastToday))} aria-label={`Remove one of ${s.kid.name}'s treats today`}>−</button>
                 <button className="p-btn" style={{ padding: '6px 12px' }} disabled={busy === `tr-${s.kid.id}`} onClick={() => act(`tr-${s.kid.id}`, () => addTreat(s.kid.id))} aria-label={`Add a treat for ${s.kid.name} today`}>+</button>
@@ -124,7 +124,7 @@ export function ParentHome() {
             );
           })}
         </div>
-        <div className="p-empty" style={{ textAlign: 'left', padding: '6px 2px', fontSize: 13 }}>Jar fills with 10 min a day. Each treat drains 5 (2 or more drains that day's 10). Past 7 a week: −5 each.</div>
+        <div className="p-empty" style={{ textAlign: 'left', padding: '6px 2px', fontSize: 13 }}>The jar starts empty and fills each night: +10 for a treat-free day, +5 for one treat, nothing for 2 or more. Over 7 treats in a week puts the lid on: no more until next week, but nothing is taken away. Sunday's minutes go into the next week's jar.</div>
       </section>
 
       {/* Pocket money days: tap a day to overrule it (Auto → Pay → No pay). */}

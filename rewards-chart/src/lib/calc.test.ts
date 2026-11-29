@@ -91,32 +91,31 @@ describe('treat jar', () => {
   const t = (id: string, day: string) => ({ id, kid_id: 'k1', day, created_at: `${day}T01:00:00Z` });
   const on = { ...settings, treats_from: '2025-01-01' };
   const tk = { ...kid, treats_on: true };
-  it('each day puts 10 min in the jar; each treat drains 5, two or more drains the lot', () => {
-    const friMorning = new Date('2025-11-13T21:00:00Z'); // Fri 14 Nov
-    // Mon 0, Tue 1, Wed 3, Thu 1, Fri (today) 0
+  const friMorning = new Date('2025-11-13T21:00:00Z'); // Fri 14 Nov
+  it('starts empty and fills overnight: +10 treat-free, +5 for one, 0 for more', () => {
+    // Sun 9 (last week) 0, Mon 0, Tue 1, Wed 3, Thu 1, Fri (today) 0
     const treatLogs = [t('a', '2025-11-11'), t('b', '2025-11-12'), t('c', '2025-11-12'), t('d', '2025-11-12'), t('e', '2025-11-13')];
     const s = summarizeKid(tk, data({ treatLogs, settings: on }), friMorning);
-    expect(s.treats.shields.map((x) => x.state)).toEqual(['full', 'cracked', 'broken', 'cracked', 'today', 'future', 'future']);
-    expect(s.treats.jarFull).toBe(70);
-    expect(s.treats.jarLeft).toBe(70 - 5 - 10 - 5); // 50 still in the jar
-    expect(s.treats.minutes).toBe(10 + 5 + 0 + 5 + 10); // kept so far, incl. today: 30
+    expect(s.treats.jar).toBe(10 + 10 + 5 + 0 + 5); // Sun, Mon, Tue, Wed, Thu
+    expect(s.treats.tonight).toBe(10);
+    expect(s.treats.used).toBe(5);
     expect(s.tech.total).toBe(210 + 30);
   });
-  it('treats past 7 in a week drain 5 more each', () => {
-    const sunNight = new Date('2025-11-16T10:00:00Z');
-    const treatLogs = Array.from({ length: 9 }, (_, i) => t(`x${i}`, addDays('2025-11-10', i % 7)));
-    const s = summarizeKid(tk, data({ treatLogs, settings: on }), sunNight);
-    expect(s.treats.extra).toBe(2);
-    expect(s.treats.minutes).toBe(2 * 0 + 5 * 5 - 10); // Mon/Tue had 2 (0 each), other 5 days had 1 (5 each), minus 2 extras
+  it('past 7 treats the lid goes on: nothing more goes in, nothing is taken out', () => {
+    // one a day Sun..Thu (5), then 3 on Fri -> 8
+    const treatLogs = [...['09', '10', '11', '12', '13'].map((d, i) => t(`x${i}`, `2025-11-${d}`)), t('y1', '2025-11-14'), t('y2', '2025-11-14'), t('y3', '2025-11-14')];
+    const satMorning = new Date('2025-11-14T21:00:00Z');
+    const s = summarizeKid(tk, data({ treatLogs, settings: on }), satMorning);
+    expect(s.treats.lidOn).toBe(true);
+    expect(s.treats.jar).toBe(5 * 5); // Sun..Thu kept; Fri adds nothing
+    expect(s.treats.tonight).toBe(0);
   });
   it("doesn't count days before the tracker started", () => {
-    const s = summarizeKid(tk, data({ settings: { ...settings, treats_from: '2025-11-12' } }), wedMorning);
-    expect(s.treats.shields.slice(0, 2).map((x) => x.state)).toEqual(['off', 'off']);
-    expect(s.treats.jarFull).toBe(50);
+    const s = summarizeKid(tk, data({ settings: { ...settings, treats_from: '2025-11-12' } }), friMorning);
+    expect(s.treats.jar).toBe(20); // Wed + Thu only
   });
   it('adds nothing and shows as off when switched off for a child', () => {
-    const treatLogs = [t('a', '2025-11-10')];
-    const s = summarizeKid(kid, data({ treatLogs, settings: on }), wedMorning);
+    const s = summarizeKid(kid, data({ treatLogs: [t('a', '2025-11-10')], settings: on }), wedMorning);
     expect(s.treats.on).toBe(false);
     expect(s.treats.minutes).toBe(0);
     expect(s.tech.total).toBe(210);

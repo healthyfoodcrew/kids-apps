@@ -18,61 +18,58 @@ export interface BonusJobState {
   latestPendingId?: string; // lets a kid undo a mistaken tap
 }
 
-export type ShieldState = 'full' | 'cracked' | 'broken' | 'today' | 'future' | 'off';
 
 export interface TreatWeek {
-  used: number; // treats this week
-  extra: number; // past 7 (each costs 5 more)
+  used: number; // treats logged in this jar's days so far
   today: number; // treats today
-  shields: { day: string; state: ShieldState; count: number }[]; // Mon..Sun
-  jarFull: number; // minutes in the jar on Monday (10 for each day the tracker runs)
-  jarLeft: number; // minutes still in the jar after treats so far
-  minutes: number; // kept so far (days up to today): goes into tech time
+  jar: number; // minutes already in the jar (only ever goes up)
+  tonight: number; // what today will add at bedtime: 10, 5 or 0
+  max: number; // most the jar can hold this week (70)
+  limit: number; // treats allowed in the week (7)
+  lidOn: boolean; // went past the limit: no more drops until next week (saved minutes stay)
+  minutes: number; // = jar: goes into tech time
   todayIds: string[]; // today's entries (newest last), so a parent can undo one
   on: boolean; // switched on for this child (off = shown greyed out, adds nothing)
 }
 
-export const TREATS_PER_WEEK = 7;
-export const TREAT_MINUTES = 5;
-const DAY_JAR = 2 * TREAT_MINUTES; // 10 min a day: no treat keeps 10, one keeps 5, two or more keep 0
+export const DAY_JAR = 10; // a treat-free day
+export const ONE_TREAT_JAR = 5; // a day with just one treat
+export const TREATS_PER_WEEK = 7; // past this, the lid goes on for the rest of the week
+
+/** What a day adds to the jar: 10 with no treats, 5 with one, 0 with more. */
+export function dayDrop(treats: number): number {
+  return treats === 0 ? DAY_JAR : treats === 1 ? ONE_TREAT_JAR : 0;
+}
 
 /**
- * Treat jar: each day puts 10 bonus minutes in the jar. Every treat that day drains 5 (so a
- * treat-free day keeps all 10, one treat keeps 5, two or more keep nothing), and every treat
- * past 7 in the week drains 5 more. Days before the tracker started don't count.
+ * The treat jar only fills. Each finished day drops its minutes in overnight,
+ * so this week's jar holds last Sunday through this Friday/Saturday — a Sunday's
+ * minutes land in Monday's jar instead of being lost when the week resets.
  */
 export function treatWeek(kidId: string, data: FamilyData, ws: string, today: string): TreatWeek {
-  const logs = (data.treatLogs ?? []).filter((t) => t.kid_id === kidId && inWeek(t.day, ws));
   const from = data.settings.treats_from ?? '2000-01-01';
-  const used = logs.length;
-  const extra = Math.max(0, used - TREATS_PER_WEEK);
-  const shields: TreatWeek['shields'] = [];
-  let jarFull = 0;
-  let keptSoFar = 0;
-  let drainedAll = 0;
-  for (let i = 0; i < 7; i++) {
+  const all = (data.treatLogs ?? []).filter((t) => t.kid_id === kidId);
+  const count = (d: string) => all.filter((t) => t.day === d).length;
+  let jar = 0;
+  let used = 0;
+  for (let i = -1; i < 6; i++) {
     const d = addDays(ws, i);
-    const n = logs.filter((t) => t.day === d).length;
-    if (d < from) {
-      shields.push({ day: d, state: 'off', count: n });
-      continue;
-    }
-    jarFull += DAY_JAR;
-    const kept = Math.max(0, DAY_JAR - n * TREAT_MINUTES);
-    drainedAll += DAY_JAR - kept;
-    if (d <= today) keptSoFar += kept;
-    const state: ShieldState = n >= 2 ? 'broken' : n === 1 ? 'cracked' : d > today ? 'future' : d === today ? 'today' : 'full';
-    shields.push({ day: d, state, count: n });
+    if (d < from || d > today) continue;
+    used += count(d);
+    // Once the week's treats go past the limit, that day and the rest add nothing.
+    if (d < today && used <= TREATS_PER_WEEK) jar += dayDrop(count(d));
   }
-  const todays = logs.filter((t) => t.day === today).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const lidOn = used > TREATS_PER_WEEK;
+  const todays = all.filter((t) => t.day === today).sort((a, b) => a.created_at.localeCompare(b.created_at));
   return {
     used,
-    extra,
     today: todays.length,
-    shields,
-    jarFull,
-    jarLeft: Math.max(0, jarFull - drainedAll - extra * TREAT_MINUTES),
-    minutes: keptSoFar - extra * TREAT_MINUTES,
+    jar,
+    tonight: today >= from && !lidOn ? dayDrop(todays.length) : 0,
+    max: 7 * DAY_JAR,
+    limit: TREATS_PER_WEEK,
+    lidOn,
+    minutes: jar,
     todayIds: todays.map((t) => t.id),
     on: true,
   };
@@ -469,7 +466,7 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
   const techTaken = -sum(weekTech.filter((a) => a.amount < 0).map((a) => Number(a.amount)));
   const ban = activeBan(kid, now);
   const tw = treatWeek(kid.id, data, ws, today);
-  const treats: TreatWeek = kid.treats_on ? tw : { ...tw, on: false, minutes: 0, jarFull: 0, jarLeft: 0 };
+  const treats: TreatWeek = kid.treats_on ? tw : { ...tw, on: false, minutes: 0, jar: 0, tonight: 0 };
   const allowance = Math.max(0, kid.weekly_tech_minutes + techEarned + techGiven - techTaken + treats.minutes);
   const weekSessions = (data.techSessions ?? []).filter(
     (t) => t.kid_id === kid.id && inWeek(localParts(new Date(t.started_at), settings.timezone).day, ws),

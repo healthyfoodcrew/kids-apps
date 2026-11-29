@@ -892,3 +892,5 @@ button:disabled { cursor: default; }
 /* Treat jar switched off: grey and not tappable */
 .tj-card.tj-off { filter: grayscale(1); opacity: 0.5; }
 .tj-card.tj-off .tr-add { cursor: default; }
+.tj-today.up b { color: #FFC94A; }
+.tj-warn { color: #FF8A8A; }

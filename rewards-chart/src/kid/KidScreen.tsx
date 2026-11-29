@@ -93,18 +93,15 @@ export function KidScreen() {
   async function tapTreat() {
     if (busy) return;
     setBusy('treat');
-    const n = s!.treats.used + 1;
     const err = await addTreat(kid!.id);
     setBusy(null);
     setToast(
       err ??
-        (n > 7
-          ? 'More than 7 treats this week: that costs extra minutes from your jar'
+        (s!.treats.used + 1 > s!.treats.limit
+          ? `That's more than ${s!.treats.limit} this week. The jar lid is on until Monday`
           : s!.treats.today === 0
-            ? 'That cost 5 min from your jar. +5 today instead of +10'
-            : s!.treats.today === 1
-              ? 'Second treat today: no treat bonus today'
-              : 'No treat bonus left today'),
+          ? 'Got it! Just 1 today and you still get +5 tonight'
+          : "That's 2 today, so no drop tonight. Tomorrow's a new day!"),
         );
   }
 
