@@ -223,14 +223,27 @@ export function RulesSettings() {
 
       <div className="p-card p-section">
         <p className="p-label">Treat jar</p>
-        <label className="p-field"><span>Treats allowed a week</span><input className="p-input" inputMode="numeric" value={form.treats_per_week ?? 7} onChange={num('treats_per_week')} /></label>
-        <div className="p-grid2">
-          <label className="p-field"><span>Free a day: Mon–Fri</span><input className="p-input" inputMode="numeric" value={form.treats_free_weekday ?? 0} onChange={num('treats_free_weekday')} /></label>
-          <label className="p-field"><span>Free a day: Sat & Sun</span><input className="p-input" inputMode="numeric" value={form.treats_free_weekend ?? 0} onChange={num('treats_free_weekend')} /></label>
-        </div>
-        <p className="p-label" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 600 }}>
-          Free treats don't cost anything and don't count towards the weekly limit. After them, a day with no treats adds +10 min, one treat adds +5, and more adds nothing. Going over the weekly limit puts the lid on until Monday.
-        </p>
+        <TreatStepper
+          title="Weekly treat limit"
+          value={form.treats_per_week ?? 7}
+          max={30}
+          onChange={(v) => setForm({ ...form, treats_per_week: v })}
+          hint={(v) => `Have more than ${v} treat${v === 1 ? '' : 's'} in a week and the jar lid goes on until Monday.`}
+        />
+        <TreatStepper
+          title="Treats that don't count: Sat & Sun"
+          value={form.treats_free_weekend ?? 0}
+          max={5}
+          onChange={(v) => setForm({ ...form, treats_free_weekend: v })}
+          hint={(v) => treatHint(v, 'Saturday or Sunday')}
+        />
+        <TreatStepper
+          title="Treats that don't count: school days"
+          value={form.treats_free_weekday ?? 0}
+          max={5}
+          onChange={(v) => setForm({ ...form, treats_free_weekday: v })}
+          hint={(v) => treatHint(v, 'school day')}
+        />
       </div>
 
       {msg && <div className={`p-msg ${msg.kind}`} role="status">{msg.text}</div>}
@@ -274,3 +287,23 @@ export function PinSettings() {
   );
 }
 
+
+function treatHint(v: number, day: string): string {
+  if (v === 0) return `Normal rules: no treats on a ${day} = +10 min, 1 treat = +5, 2 or more = nothing.`;
+  return `On a ${day} the first ${v === 1 ? 'treat is' : `${v} treats are`} on the house: still +10 min, and ${v === 1 ? "it doesn't" : "they don't"} count towards the weekly limit. One more = +5.`;
+}
+
+/** A number with − and + buttons, and a plain-English line about what it means. */
+function TreatStepper({ title, value, max, onChange, hint }: { title: string; value: number; max: number; onChange(v: number): void; hint(v: number): string }) {
+  return (
+    <div className="p-field">
+      <span>{title}</span>
+      <div className="p-inline" style={{ alignItems: 'center', gap: 10 }}>
+        <button className="p-btn" style={{ width: 44 }} onClick={() => onChange(Math.max(0, value - 1))} aria-label={`Less: ${title}`}>−</button>
+        <b style={{ minWidth: 28, textAlign: 'center', fontSize: 20 }}>{value}</b>
+        <button className="p-btn" style={{ width: 44 }} onClick={() => onChange(Math.min(max, value + 1))} aria-label={`More: ${title}`}>+</button>
+      </div>
+      <small style={{ fontWeight: 600, color: '#5b6070', lineHeight: 1.35 }}>{hint(value)}</small>
+    </div>
+  );
+}
