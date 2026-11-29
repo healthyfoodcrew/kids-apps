@@ -286,7 +286,7 @@ export function KidScreen() {
           </div>
         </section>
 
-        <TreatJar t={s.treats} color={color} busy={busy === 'treat'} onAdd={tapTreat} />
+        <TreatJar kidId={kid.id} t={s.treats} color={color} busy={busy === 'treat'} onAdd={tapTreat} />
 
         <section className="panel bonus area-bonus" aria-label="Bonus jobs">
           <div className="panel-head">

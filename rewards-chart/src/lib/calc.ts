@@ -23,6 +23,7 @@ export interface TreatWeek {
   used: number; // treats logged in this jar's days so far
   today: number; // treats today
   jar: number; // minutes already in the jar (only ever goes up)
+  drops: number[]; // each finished day's drop in order (10 or 5; 0s left out)
   tonight: number; // what today will add at bedtime: 10, 5 or 0
   max: number; // most the jar can hold this week (70)
   limit: number; // treats allowed in the week (7)
@@ -52,12 +53,16 @@ export function treatWeek(kidId: string, data: FamilyData, ws: string, today: st
   const count = (d: string) => all.filter((t) => t.day === d).length;
   let jar = 0;
   let used = 0;
+  const drops: number[] = [];
   for (let i = -1; i < 6; i++) {
     const d = addDays(ws, i);
     if (d < from || d > today) continue;
     used += count(d);
     // Once the week's treats go past the limit, that day and the rest add nothing.
-    if (d < today && used <= TREATS_PER_WEEK) jar += dayDrop(count(d));
+    if (d < today && used <= TREATS_PER_WEEK && dayDrop(count(d)) > 0) {
+      jar += dayDrop(count(d));
+      drops.push(dayDrop(count(d)));
+    }
   }
   const lidOn = used > TREATS_PER_WEEK;
   const todays = all.filter((t) => t.day === today).sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -65,6 +70,7 @@ export function treatWeek(kidId: string, data: FamilyData, ws: string, today: st
     used,
     today: todays.length,
     jar,
+    drops,
     tonight: today >= from && !lidOn ? dayDrop(todays.length) : 0,
     max: 7 * DAY_JAR,
     limit: TREATS_PER_WEEK,
@@ -466,7 +472,7 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
   const techTaken = -sum(weekTech.filter((a) => a.amount < 0).map((a) => Number(a.amount)));
   const ban = activeBan(kid, now);
   const tw = treatWeek(kid.id, data, ws, today);
-  const treats: TreatWeek = kid.treats_on ? tw : { ...tw, on: false, minutes: 0, jar: 0, tonight: 0 };
+  const treats: TreatWeek = kid.treats_on ? tw : { ...tw, on: false, minutes: 0, jar: 0, drops: [], tonight: 0 };
   const allowance = Math.max(0, kid.weekly_tech_minutes + techEarned + techGiven - techTaken + treats.minutes);
   const weekSessions = (data.techSessions ?? []).filter(
     (t) => t.kid_id === kid.id && inWeek(localParts(new Date(t.started_at), settings.timezone).day, ws),

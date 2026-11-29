@@ -894,3 +894,16 @@ button:disabled { cursor: default; }
 .tj-card.tj-off .tr-add { cursor: default; }
 .tj-today.up b { color: #FFC94A; }
 .tj-warn { color: #FF8A8A; }
+
+/* Coin jar */
+.tj-top { position: relative; }
+.tj-coin.new { animation: coin-drop 0.9s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes coin-drop { 0% { transform: translateY(-80px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(0); } }
+.tj-ghost { animation: ghost-pulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ghost-pulse { 0%, 100% { opacity: 0.45; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.06); } }
+.tj-pop { position: absolute; left: 6px; top: -6px; padding: 2px 8px; border-radius: 999px; background: #FFC94A; color: #3a2600; font-family: var(--display); font-size: 15px; box-shadow: 0 3px 0 #C28A10; animation: pop-in 0.5s 0.9s both, pop-out 0.6s 4.5s forwards; }
+@keyframes pop-in { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes pop-out { to { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .tj-coin.new, .tj-ghost, .tj-pop { animation: none; } }
+.kid-grid.has-treats .tj-card .tj-jar { width: 70px; height: 88px; }
+.tj-pop { left: 0; top: -10px; }
