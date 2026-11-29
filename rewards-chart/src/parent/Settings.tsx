@@ -36,7 +36,7 @@ export function SetupMenu() {
     { to: '/parent/setup/jobs', icon: UI_ICONS.list, title: 'Jobs', sub: `${jobCount} jobs across ${data.kids.length} kids` },
     { to: '/parent/setup/kids', icon: UI_ICONS.wallet, title: 'Kids, pocket money & characters', sub: data.kids.map((k) => `${k.name} $${Number(k.weekly_pocket_money)}`).join(' · ') },
     { to: '/parent/setup/countdowns', icon: UI_ICONS.clock, title: 'Countdowns', sub: `${(data.countdowns ?? []).filter((c) => c.day >= new Date().toISOString().slice(0, 10)).length} coming up (Christmas, trips, parties…)` },
-    { to: '/parent/setup/rules', icon: UI_ICONS.clock, title: 'School mornings & points', sub: `Leave ${formatClock(st.leave_time)} · 10 stars = ${st.minutes_per_10_stars} min tech` },
+    { to: '/parent/setup/rules', icon: UI_ICONS.clock, title: 'School mornings & points', sub: `Leave ${formatClock(st.leave_time)} · 10 stars = ${st.minutes_per_10_stars} min tech · treats` },
     ...(role === 'parent' ? [{ to: '/parent/setup/pin', icon: UI_ICONS.lock, title: "Parent PIN for the kids' iPad", sub: 'Change the PIN' }] : []),
   ];
 
@@ -169,6 +169,9 @@ export function RulesSettings() {
       bonus_tech_minutes: form.bonus_tech_minutes,
       minutes_per_10_stars: Math.max(0, Math.min(120, Number(form.minutes_per_10_stars) || 0)),
       pet_name: (form.pet_name ?? 'Bruno').trim() || 'Bruno',
+      treats_per_week: Math.max(0, Math.min(50, Number(form.treats_per_week ?? 7))),
+      treats_free_weekday: Math.max(0, Math.min(10, Number(form.treats_free_weekday ?? 0))),
+      treats_free_weekend: Math.max(0, Math.min(10, Number(form.treats_free_weekend ?? 0))),
     });
     setMsg(err ? { kind: 'err', text: err } : { kind: 'ok', text: 'Saved' });
   }
@@ -215,6 +218,18 @@ export function RulesSettings() {
         </div>
         <p className="p-label" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 600 }}>
           The week runs Monday to Sunday. Pocket money is paid on Sunday and tech time starts again every Monday.
+        </p>
+      </div>
+
+      <div className="p-card p-section">
+        <p className="p-label">Treat jar</p>
+        <label className="p-field"><span>Treats allowed a week</span><input className="p-input" inputMode="numeric" value={form.treats_per_week ?? 7} onChange={num('treats_per_week')} /></label>
+        <div className="p-grid2">
+          <label className="p-field"><span>Free a day: Mon–Fri</span><input className="p-input" inputMode="numeric" value={form.treats_free_weekday ?? 0} onChange={num('treats_free_weekday')} /></label>
+          <label className="p-field"><span>Free a day: Sat & Sun</span><input className="p-input" inputMode="numeric" value={form.treats_free_weekend ?? 0} onChange={num('treats_free_weekend')} /></label>
+        </div>
+        <p className="p-label" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 600 }}>
+          Free treats don't cost anything and don't count towards the weekly limit. After them, a day with no treats adds +10 min, one treat adds +5, and more adds nothing. Going over the weekly limit puts the lid on until Monday.
         </p>
       </div>
 

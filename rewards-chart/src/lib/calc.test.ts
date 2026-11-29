@@ -110,6 +110,19 @@ describe('treat jar', () => {
     expect(s.treats.jar).toBe(5 * 5); // Sun..Thu kept; Fri adds nothing
     expect(s.treats.tonight).toBe(0);
   });
+  it('free weekend treats cost nothing and skip the weekly limit', () => {
+    // Sun 9 Nov: 2 treats with 2 free on weekends -> still +10; Mon 1 treat -> +5
+    const treatLogs = [t('a', '2025-11-09'), t('b', '2025-11-09'), t('c', '2025-11-10')];
+    const s = summarizeKid(tk, data({ treatLogs, settings: { ...on, treats_free_weekend: 2 } }), friMorning);
+    expect(s.treats.jar).toBe(10 + 5 + 10 + 10 + 10);
+    expect(s.treats.used).toBe(1);
+  });
+  it('uses the weekly limit from settings', () => {
+    const treatLogs = [t('a', '2025-11-10'), t('b', '2025-11-11'), t('c', '2025-11-12')];
+    const s = summarizeKid(tk, data({ treatLogs, settings: { ...on, treats_per_week: 2 } }), friMorning);
+    expect(s.treats.lidOn).toBe(true);
+    expect(s.treats.jar).toBe(10 + 5 + 5); // Sun, Mon, Tue; lid on from Wed
+  });
   it("doesn't count days before the tracker started", () => {
     const s = summarizeKid(tk, data({ settings: { ...settings, treats_from: '2025-11-12' } }), friMorning);
     expect(s.treats.jar).toBe(20); // Wed + Thu only

@@ -97,9 +97,11 @@ export function KidScreen() {
     setBusy(null);
     setToast(
       err ??
-        (s!.treats.used + 1 > s!.treats.limit
+        (s!.treats.freeLeft > 0
+          ? `Free treat! Still +${s!.treats.tonight} tonight`
+          : s!.treats.used + 1 > s!.treats.limit
           ? `That's more than ${s!.treats.limit} this week. The jar lid is on until Monday`
-          : s!.treats.today === 0
+          : s!.treats.todayCounted === 0
           ? 'Got it! Just 1 today and you still get +5 tonight'
           : "That's 2 today, so no drop tonight. Tomorrow's a new day!"),
         );

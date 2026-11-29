@@ -124,7 +124,7 @@ export function ParentHome() {
             );
           })}
         </div>
-        <div className="p-empty" style={{ textAlign: 'left', padding: '6px 2px', fontSize: 13 }}>The jar starts empty and fills each night: +10 for a treat-free day, +5 for one treat, nothing for 2 or more. Over 7 treats in a week puts the lid on: no more until next week, but nothing is taken away. Sunday's minutes go into the next week's jar.</div>
+        <div className="p-empty" style={{ textAlign: 'left', padding: '6px 2px', fontSize: 13 }}>The jar starts empty and fills each night: +10 for a treat-free day, +5 for one treat, nothing for 2 or more (after any free treats). Over the weekly limit puts the lid on: no more until next week, but nothing is taken away. Sunday's minutes go into the next week's jar.</div>
       </section>
 
       {/* Pocket money days: tap a day to overrule it (Auto → Pay → No pay). */}

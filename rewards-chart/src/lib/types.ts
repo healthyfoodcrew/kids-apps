@@ -12,6 +12,9 @@ export interface Settings {
   bonus_tech_minutes: number;
   minutes_per_10_stars: number; // tech minutes earned for every 10 stars
   treats_from?: string; // days before this don't earn the treat bonus
+  treats_per_week?: number; // past this many (counted) treats, the jar lid goes on
+  treats_free_weekday?: number; // treats a weekday allows before they count
+  treats_free_weekend?: number; // treats Sat/Sun allow before they count
   pet_name?: string;
 }
 

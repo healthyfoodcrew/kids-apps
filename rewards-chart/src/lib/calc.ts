@@ -30,6 +30,8 @@ export interface TreatWeek {
   lidOn: boolean; // went past the limit: no more drops until next week (saved minutes stay)
   minutes: number; // = jar: goes into tech time
   todayIds: string[]; // today's entries (newest last), so a parent can undo one
+  freeLeft: number; // free treats still allowed today before they count
+  todayCounted: number; // today's treats that count (after the free ones)
   on: boolean; // switched on for this child (off = shown greyed out, adds nothing)
 }
 
@@ -50,7 +52,13 @@ export function dayDrop(treats: number): number {
 export function treatWeek(kidId: string, data: FamilyData, ws: string, today: string): TreatWeek {
   const from = data.settings.treats_from ?? '2000-01-01';
   const all = (data.treatLogs ?? []).filter((t) => t.kid_id === kidId);
-  const count = (d: string) => all.filter((t) => t.day === d).length;
+  const limit = Math.max(0, Number(data.settings.treats_per_week ?? TREATS_PER_WEEK));
+  const free = (d: string) => {
+    const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
+    return Math.max(0, Number((wd === 0 || wd === 6 ? data.settings.treats_free_weekend : data.settings.treats_free_weekday) ?? 0));
+  };
+  // Free treats for the day don't count towards the jar or the weekly limit.
+  const count = (d: string) => Math.max(0, all.filter((t) => t.day === d).length - free(d));
   let jar = 0;
   let used = 0;
   const drops: number[] = [];
@@ -59,21 +67,23 @@ export function treatWeek(kidId: string, data: FamilyData, ws: string, today: st
     if (d < from || d > today) continue;
     used += count(d);
     // Once the week's treats go past the limit, that day and the rest add nothing.
-    if (d < today && used <= TREATS_PER_WEEK && dayDrop(count(d)) > 0) {
+    if (d < today && used <= limit && dayDrop(count(d)) > 0) {
       jar += dayDrop(count(d));
       drops.push(dayDrop(count(d)));
     }
   }
-  const lidOn = used > TREATS_PER_WEEK;
+  const lidOn = used > limit;
   const todays = all.filter((t) => t.day === today).sort((a, b) => a.created_at.localeCompare(b.created_at));
   return {
     used,
     today: todays.length,
     jar,
     drops,
-    tonight: today >= from && !lidOn ? dayDrop(todays.length) : 0,
+    tonight: today >= from && !lidOn ? dayDrop(count(today)) : 0,
     max: 7 * DAY_JAR,
-    limit: TREATS_PER_WEEK,
+    limit,
+    freeLeft: Math.max(0, free(today) - todays.length),
+    todayCounted: count(today),
     lidOn,
     minutes: jar,
     todayIds: todays.map((t) => t.id),

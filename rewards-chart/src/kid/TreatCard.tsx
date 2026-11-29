@@ -87,7 +87,8 @@ export function TreatJar({ t, color, busy, onAdd, kidId = '' }: { t: TreatWeek; 
     );
   }
   const tonight = t.lidOn ? <>Over {t.limit} treats: lid's on until next week</> :
-    t.today === 0 ? <>Treat-free today = <b>+10</b> tonight</> : t.today === 1 ? <>Just 1 treat: still <b>+5</b> tonight</> : <>No drop tonight. New day tomorrow!</>;
+    t.freeLeft > 0 ? <>{t.freeLeft} free treat{t.freeLeft === 1 ? '' : 's'} today · still <b>+{t.tonight}</b> tonight</> :
+    t.todayCounted === 0 ? <>Treat-free today = <b>+10</b> tonight</> : t.todayCounted === 1 ? <>Just 1 treat: still <b>+5</b> tonight</> : <>No drop tonight. New day tomorrow!</>;
   return (
     <section className="panel treats tj-card area-treats" style={{ '--kid': color } as CSSProperties} aria-label={`Treat jar: ${t.jar} minutes saved, ${t.tonight} more tonight`}>
       <div className="tj-top">
