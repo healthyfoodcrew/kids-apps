@@ -998,3 +998,4 @@ button:disabled { cursor: default; }
 .kid-grid.has-treats .bp-total { font-size: 46px; }
 .kid-header .chips { margin-top: 4px; }
 .bonus-btn.power.full { background: var(--panel-2); color: var(--muted); box-shadow: none; }
+.t2-maxed { margin-left: 8px; padding: 2px 8px; border-radius: 8px; background: #FFC94A; color: #3a2600; letter-spacing: 0.06em; }

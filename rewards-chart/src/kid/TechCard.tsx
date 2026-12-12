@@ -241,7 +241,7 @@ function TechMeter({ t, mins, label, compact }: { t: KidSummary['tech']; mins: n
         {h > 0 && <><b>{h}</b><span>HR</span></>}
         {(m > 0 || h === 0) && <><b>{m}</b><span>MIN</span></>}
       </div>
-      <div className="t2-label">{label}</div>
+      <div className="t2-label">{label}{t.maxed && <span className="t2-maxed">MAXED OUT!</span>}</div>
       {!compact && (
         <>
           <div className="t2-bar" aria-hidden="true">

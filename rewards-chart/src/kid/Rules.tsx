@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { KidSummary } from '../lib/calc';
-import { STREAK_BONUS_MINUTES } from '../lib/calc';
+import { STREAK_BONUS_MINUTES, TECH_MAX_MINUTES } from '../lib/calc';
 import { formatMoneyShort } from '../lib/time';
 import type { Settings } from '../lib/types';
 
@@ -18,7 +18,7 @@ export function RulesButton({ s, settings }: { s: KidSummary; settings: Settings
   const trainMin = Number(training?.job.tech_minutes ?? 10);
   const trainMax = training?.job.max_per_week ?? 3;
   const limit = Number(settings.treats_per_week ?? 7);
-  const max = base + trainMin * trainMax + 7 * 5 + STREAK_BONUS_MINUTES;
+  const max = Math.min(TECH_MAX_MINUTES, base + trainMin * trainMax + 7 * 5 + STREAK_BONUS_MINUTES);
 
   return (
     <>
@@ -50,7 +50,7 @@ export function RulesButton({ s, settings }: { s: KidSummary; settings: Settings
                   <li>⚡ <b>20 min training</b> = <b>+{trainMin} min</b> (up to {trainMax} a week).</li>
                   <li>🛡 <b>No sweet treats all day</b> = <b>+5 min</b> that night.</li>
                   <li>🔥 A Power-Up <b>every day for a week</b> (Sun to Sat) = <b>+{STREAK_BONUS_MINUTES} min</b>.</li>
-                  <li>The most you can get is <b>{hm(max)}</b>.</li>
+                  <li>The most you can get is <b>{hm(max)}</b> a week.</li>
                 </ol>
               </section>
 

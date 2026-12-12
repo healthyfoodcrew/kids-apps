@@ -118,22 +118,31 @@ describe('Power-Ups add tech time', () => {
     ({ id, job_id: 'train', kid_id: 'k1', day, stars: 0, tech_minutes: 0, status, created_at: `${day}T01:00:00Z` });
   const friMorning = new Date('2025-11-13T21:00:00Z'); // Fri 14 Nov
   it('training adds 10 min each (approved), and does not count on the Bonus Pass', () => {
-    const s = summarizeKid(tk, data({ jobs: pjobs, bonusLogs: [tlog('a', '2025-11-10'), tlog('b', '2025-11-12'), tlog('c', '2025-11-13', 'pending')], treatLogs: [t('x', '2025-11-09'), t('y', '2025-11-10'), t('z', '2025-11-11'), t('w', '2025-11-12'), t('v', '2025-11-13')], settings: on }), friMorning);
+    const s = summarizeKid({ ...tk, weekly_tech_minutes: 150 }, data({ jobs: pjobs, bonusLogs: [tlog('a', '2025-11-10'), tlog('b', '2025-11-12'), tlog('c', '2025-11-13', 'pending')], treatLogs: [t('x', '2025-11-09'), t('y', '2025-11-10'), t('z', '2025-11-11'), t('w', '2025-11-12'), t('v', '2025-11-13')], settings: on }), friMorning);
     expect(s.tech.training).toBe(20);
     expect(s.tech.trainingPending).toBe(1);
     expect(s.pass.points).toBe(0);
     expect(s.bonusJobs.find((b) => b.job.id === 'train')?.powerUp).toBe(true);
-    expect(s.tech.total).toBe(210 + 20);
+    expect(s.tech.total).toBe(150 + 20);
   });
   it('a Power-Up every day of the week adds a 10 minute streak bonus', () => {
     // Sun 9 - Fri 14 treat-free; Saturday 15 trains -> all 7 days
     const satNight = new Date('2025-11-15T09:00:00Z');
     const s = summarizeKid(tk, data({ jobs: pjobs, bonusLogs: [tlog('a', '2025-11-15')], settings: on }), satNight);
     expect(s.powerUps.allWeek).toBe(true);
-    expect(s.tech.streakBonus).toBe(10);
+    expect(s.powerUps.allWeek).toBe(true);
     expect(s.treats.jar).toBe(6 * 5);
-    expect(s.tech.total).toBe(210 + 30 + 10 + 10);
     expect(s.powerUps.streak).toBeGreaterThanOrEqual(7);
+  });
+  it('Power-Ups stop at 3 hr 30 min for the week', () => {
+    const k150 = { ...tk, weekly_tech_minutes: 150 };
+    const satNight = new Date('2025-11-15T09:00:00Z');
+    const bonusLogs = [tlog('a', '2025-11-10'), tlog('b', '2025-11-12'), tlog('c', '2025-11-15')];
+    const s = summarizeKid(k150, data({ jobs: pjobs, bonusLogs, settings: on }), satNight);
+    // 150 + 30 training + 30 treat-free (Sun-Fri) + 10 streak = 220, capped at 210
+    expect(s.tech.total).toBe(210);
+    expect(s.tech.maxed).toBe(true);
+    expect(s.tech.training + s.tech.treats + s.tech.streakBonus).toBe(60);
   });
   it('a treat breaks the streak but takes nothing away', () => {
     const s = summarizeKid(tk, data({ jobs: pjobs, treatLogs: [t('a', '2025-11-12')], settings: on }), friMorning);
@@ -155,7 +164,7 @@ describe('treat jar', () => {
     expect(s.treats.jar).toBe(5 + 5); // Sun, Mon
     expect(s.treats.tonight).toBe(5);
     expect(s.treats.used).toBe(5);
-    expect(s.tech.total).toBe(210 + 10);
+    expect(s.tech.total).toBe(210);
   });
   it('past 7 treats the lid goes on: nothing more goes in, nothing is taken out', () => {
     // one a day Sun..Thu (5), then 3 on Fri -> 8

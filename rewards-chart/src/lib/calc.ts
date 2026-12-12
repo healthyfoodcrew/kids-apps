@@ -115,6 +115,7 @@ export interface TechState {
   training: number; // minutes from Power-Up jobs (20 min training) this week
   trainingPending: number; // Power-Ups waiting for a thumbs up
   streakBonus: number; // +10 for a Power-Up every day of the week
+  maxed: boolean; // Power-Ups have reached the weekly maximum
 }
 
 /** Seconds a timer session has used, never more than it was allowed. */
@@ -455,6 +456,7 @@ export const DEFAULT_BONUS_GOAL = 25;
 export const TROPHY_EVERY = 5; // Overdrive: a trophy every 5 points past the goal
 export const TROPHIES = ['BRONZE', 'SILVER', 'GOLD', 'LEGEND'] as const;
 export const STREAK_BONUS_MINUTES = 10;
+export const TECH_MAX_MINUTES = 210; // 3 hr 30 min: the most a week can earn
 
 export function isPowerUp(job: Job): boolean {
   return Number(job.tech_minutes ?? 0) > 0;
@@ -624,8 +626,17 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
   const tw = treatWeek(kid.id, data, ws, today);
   const treats: TreatWeek = kid.treats_on ? tw : { ...tw, on: false, minutes: 0, jar: 0, drops: [], tonight: 0 };
   const pu = powerUps(kid, data, ws, today, treats);
-  const streakBonus = pu.allWeek ? STREAK_BONUS_MINUTES : 0;
-  const allowance = Math.max(0, kid.weekly_tech_minutes + techEarned + techGiven - techTaken + treats.minutes + pu.trainingMinutes + streakBonus);
+  // Power-Ups can't take the week past TECH_MAX_MINUTES (minutes a parent adds by hand still can).
+  let room = Math.max(0, TECH_MAX_MINUTES - kid.weekly_tech_minutes);
+  const take = (n: number) => {
+    const got = Math.min(room, n);
+    room -= got;
+    return got;
+  };
+  const trainingCounted = take(pu.trainingMinutes);
+  const treatsCounted = take(treats.minutes);
+  const streakBonus = take(pu.allWeek ? STREAK_BONUS_MINUTES : 0);
+  const allowance = Math.max(0, kid.weekly_tech_minutes + techEarned + techGiven - techTaken + treatsCounted + trainingCounted + streakBonus);
   const weekSessions = (data.techSessions ?? []).filter(
     (t) => t.kid_id === kid.id && inWeek(localParts(new Date(t.started_at), settings.timezone).day, ws),
   );
@@ -637,8 +648,9 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
     given: techGiven,
     taken: techTaken,
     total: ban ? 0 : allowance,
-    treats: treats.minutes,
-    training: pu.trainingMinutes,
+    treats: treatsCounted,
+    training: trainingCounted,
+    maxed: room === 0 && treats.minutes + pu.trainingMinutes + (pu.allWeek ? STREAK_BONUS_MINUTES : 0) > 0,
     trainingPending: pu.trainingPending,
     streakBonus,
     takenReasons: weekTech.filter((a) => a.amount < 0),
