@@ -124,7 +124,7 @@ export function ParentHome() {
             );
           })}
         </div>
-        <div className="p-empty" style={{ textAlign: 'left', padding: '6px 2px', fontSize: 13 }}>The jar starts empty and fills each night: +10 for a treat-free day, +5 for one treat, nothing for 2 or more (after any free treats). Over the weekly limit puts the lid on: no more until next week, but nothing is taken away. Sunday's minutes go into the next week's jar.</div>
+        <div className="p-empty" style={{ textAlign: 'left', padding: '6px 2px', fontSize: 13 }}>Each treat-free day adds +5 min tech time that night (after any free treats). A treat that day adds nothing, and nothing is ever taken away. Over the weekly limit puts the lid on until next week. Sunday's minutes go into the next week.</div>
       </section>
 
       {/* Pocket money days: tap a day to overrule it (Auto → Pay → No pay). */}
@@ -196,7 +196,7 @@ export function ParentHome() {
                   {kid && <KidDot name={kid.name} color={inkOf(kid.color)} />}
                   <div className="grow">
                     <div className="t">{job?.title ?? 'Bonus job'}</div>
-                    <div className="m">{kid?.name} · {when(b.created_at)} · +{b.stars} stars, +{b.tech_minutes} min</div>
+                    <div className="m">{kid?.name} · {when(b.created_at)} · {Number(job?.tech_minutes ?? 0) > 0 ? `⚡ +${job?.tech_minutes} min tech` : '+1 Bonus Pass'}</div>
                   </div>
                   <button className="p-icon-btn" aria-label={`Not done: ${job?.title}`} disabled={busy === b.id} onClick={() => review(b.id, 'rejected')}>
                     <Icon d={UI_ICONS.close} size={18} strokeWidth={2.2} />
@@ -220,12 +220,13 @@ export function ParentHome() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span className="name" style={{ flex: 1 }}><KidDot name={s.kid.name} color={ink} />{s.kid.name}</span>
                 <span className="amt" style={{ margin: 0 }}>
-                  {Math.max(0, s.weekStars)}★<small> · {s.weekDone ? `${formatMoneyShort(s.money)} earned` : s.onTrack ? `${formatMoneyShort(s.target)} on track` : 'money missed'}</small>
+                  {formatMoneyShort(s.weekDone ? s.money : s.projected)}<small> · {s.weekDone ? 'earned' : s.onTrack ? 'on track' : 'daily jobs missed'}</small>
                 </span>
               </div>
               <div className="p-bar"><div style={{ width: `${Math.round((s.moneyDays.filter((d) => d.status === 'done' || d.status === 'none').length / 7) * 100)}%`, background: s.onTrack ? ink : '#E5484D' }} /></div>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                 <span className="line">Morning <b>{s.doneCount}/{s.totalCount}</b>{s.eveningJobs.length > 0 && <> · Evening <b>{s.eveningDone}/{s.eveningJobs.length}</b></>}</span>
+                <span className="line">Bonus Pass <b>{s.pass.points}/{s.pass.goal}</b>{s.pass.chestOpen ? ' · ×2!' : ''}{s.pass.pending ? ` (+${s.pass.pending} to approve)` : ''}</span>
                 {s.tech.ban ? <span className="line" style={{ color: '#8a1c1c' }}><b style={{ color: '#8a1c1c' }}>Tech time dead</b> {banEndText(s.tech.ban.until, data.settings.timezone)}</span> : <span className="line">Tech time this week <b>{s.tech.total} min</b></span>}
               </div>
             </Link>

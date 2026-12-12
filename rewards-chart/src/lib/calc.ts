@@ -16,6 +16,7 @@ export interface BonusJobState {
   pendingThisWeek: number;
   remaining: number;
   latestPendingId?: string; // lets a kid undo a mistaken tap
+  powerUp: boolean; // adds tech minutes instead of Bonus Pass points
 }
 
 
@@ -23,9 +24,10 @@ export interface TreatWeek {
   used: number; // treats logged in this jar's days so far
   today: number; // treats today
   jar: number; // minutes already in the jar (only ever goes up)
-  drops: number[]; // each finished day's drop in order (10 or 5; 0s left out)
-  tonight: number; // what today will add at bedtime: 10, 5 or 0
-  max: number; // most the jar can hold this week (70)
+  drops: number[]; // each finished day's drop in order (0s left out)
+  tonight: number; // what today will add at bedtime: 5 or 0
+  max: number; // most the jar can hold this week (35)
+  freeDays: string[]; // finished days in this jar with no (counted) treats
   limit: number; // treats allowed in the week (7)
   lidOn: boolean; // went past the limit: no more drops until next week (saved minutes stay)
   minutes: number; // = jar: goes into tech time
@@ -35,11 +37,11 @@ export interface TreatWeek {
   on: boolean; // switched on for this child (off = shown greyed out, adds nothing)
 }
 
-export const DAY_JAR = 10; // a treat-free day
-export const ONE_TREAT_JAR = 5; // a day with just one treat
+export const DAY_JAR = 5; // a treat-free day adds 5 min tech time
+export const ONE_TREAT_JAR = 0; // any treat that day: nothing
 export const TREATS_PER_WEEK = 7; // past this, the lid goes on for the rest of the week
 
-/** What a day adds to the jar: 10 with no treats, 5 with one, 0 with more. */
+/** What a day adds to the jar: 5 with no treats, nothing otherwise. */
 export function dayDrop(treats: number): number {
   return treats === 0 ? DAY_JAR : treats === 1 ? ONE_TREAT_JAR : 0;
 }
@@ -62,10 +64,12 @@ export function treatWeek(kidId: string, data: FamilyData, ws: string, today: st
   let jar = 0;
   let used = 0;
   const drops: number[] = [];
+  const freeDays: string[] = [];
   for (let i = -1; i < 6; i++) {
     const d = addDays(ws, i);
     if (d < from || d > today) continue;
     used += count(d);
+    if (d < today && used <= limit && count(d) === 0) freeDays.push(d);
     // Once the week's treats go past the limit, that day and the rest add nothing.
     if (d < today && used <= limit && dayDrop(count(d)) > 0) {
       jar += dayDrop(count(d));
@@ -79,6 +83,7 @@ export function treatWeek(kidId: string, data: FamilyData, ws: string, today: st
     today: todays.length,
     jar,
     drops,
+    freeDays,
     tonight: today >= from && !lidOn ? dayDrop(count(today)) : 0,
     max: 7 * DAY_JAR,
     limit,
@@ -106,7 +111,10 @@ export interface TechState {
   sessionLeft: number; // seconds left of the time they chose for this go (0 when not running)
   sessionIds: string[]; // this week's timer sessions (parents can reset them)
   approval: 'none' | 'requested' | 'approved'; // weekends: a parent has to say yes each day
-  treats: number; // +/- minutes from the treat tracker this week
+  treats: number; // minutes from treat-free days this week
+  training: number; // minutes from Power-Up jobs (20 min training) this week
+  trainingPending: number; // Power-Ups waiting for a thumbs up
+  streakBonus: number; // +10 for a Power-Up every day of the week
 }
 
 /** Seconds a timer session has used, never more than it was allowed. */
@@ -152,6 +160,9 @@ export interface KidSummary {
   moneyTaken: Adjustment[];
   tech: TechState;
   treats: TreatWeek;
+  pass: BonusPass;
+  powerUps: PowerUps;
+  projected: number; // pocket money if the daily jobs keep going: base (while on track) + bonus + changes
   lifetimeStars: number;
   level: number;
   levelProgress: number; // 0..1 toward next level
@@ -332,7 +343,9 @@ export interface WeekMoney {
   missedDays: string[]; // days the daily jobs weren't all done (no pocket money this week)
   onTrack: boolean;
   weekDone: boolean; // every day of the week finished: pocket money earned
-  needed: { job: Job; min: number; done: number }[]; // bonus jobs needed for pocket money
+  needed: { job: Job; min: number; done: number }[]; // bonus jobs needed for pocket money (old rules only)
+  pass: BonusPass;
+  projected: number;
 }
 
 /**
@@ -371,13 +384,15 @@ export function weekMoney(kid: Kid, data: FamilyData, ws: string, upTo = addDays
   for (let d = ws; d <= addDays(ws, 6); d = addDays(d, 1)) {
     if (allDailyDoneOn(kid.id, d, jobs, allCompletions, data.payOverrides) === false) weekDone = false;
   }
-  // Bonus jobs marked "needed for pocket money" must reach their minimum by Sunday.
-  const needed = neededJobsFor(kid.id, data, ws);
-  if (needed.some((n) => n.done < n.min)) weekDone = false;
+  // Bonus jobs no longer block pocket money: they pay their own share through the Bonus Pass.
+  const pass = bonusPass(kid, data, ws);
+  const needed: NeededJob[] = [];
+  if (!pass.on && neededJobsFor(kid.id, data, ws).some((n) => n.done < n.min)) weekDone = false;
   const earnedDollars = weekDone ? target : 0;
   const moneyAdj = adj.filter((a) => a.kind === 'money');
   const moneyAdjust = sum(moneyAdj.map((a) => Number(a.amount)));
-  const money = Math.max(0, Math.round((earnedDollars + moneyAdjust) * 100) / 100);
+  const money = Math.max(0, round2(earnedDollars + pass.dollars + moneyAdjust));
+  const projected = Math.max(0, round2((onTrack ? target : 0) + pass.dollars + moneyAdjust));
   return {
     weekStars,
     earnedDollars,
@@ -392,6 +407,8 @@ export function weekMoney(kid: Kid, data: FamilyData, ws: string, upTo = addDays
     onTrack,
     weekDone,
     needed,
+    pass,
+    projected,
   };
 }
 
@@ -431,6 +448,127 @@ export function payHistory(kid: Kid, data: FamilyData, now: Date, weeks = 8): Pa
   return out;
 }
 
+
+// ───────────────────────────── Bonus Pass & Power-Ups ─────────────────────────────
+
+export const DEFAULT_BONUS_GOAL = 25;
+export const TROPHY_EVERY = 5; // Overdrive: a trophy every 5 points past the goal
+export const TROPHIES = ['BRONZE', 'SILVER', 'GOLD', 'LEGEND'] as const;
+export const STREAK_BONUS_MINUTES = 10;
+
+export function isPowerUp(job: Job): boolean {
+  return Number(job.tech_minutes ?? 0) > 0;
+}
+
+export interface BonusPass {
+  points: number; // approved bonus jobs this week (not Power-Ups)
+  pending: number; // waiting for a thumbs up
+  goal: number;
+  progress: number; // 0..1 towards the chest
+  gems: number; // checkpoints passed (0-3, at 25/50/75%)
+  chestOpen: boolean; // goal reached: pocket money doubled
+  dollars: number; // bonus money: a share of the weekly amount, up to double
+  overdrive: number; // points past the goal
+  trophies: number; // 0-4
+  nextTrophyIn: number; // points to the next trophy (0 when all won)
+  best: number; // personal best points in an earlier week
+  on: boolean; // Bonus Pass rules apply this week
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** Points from bonus jobs in the week starting `ws` (approved only; Power-Ups don't count). */
+function passPoints(kidId: string, data: FamilyData, ws: string, status: 'approved' | 'pending' = 'approved'): number {
+  return data.bonusLogs.filter((b) => {
+    if (b.kid_id !== kidId || b.status !== status || !inWeek(b.day, ws)) return false;
+    const job = data.jobs.find((j) => j.id === b.job_id);
+    return !job || !isPowerUp(job);
+  }).length;
+}
+
+export function bonusPass(kid: Kid, data: FamilyData, ws: string): BonusPass {
+  const on = ws >= (data.settings.bonus_pass_from ?? '2000-01-01');
+  const goal = Math.max(1, Number(kid.bonus_goal ?? DEFAULT_BONUS_GOAL));
+  const points = passPoints(kid.id, data, ws);
+  const progress = Math.min(1, points / goal);
+  const overdrive = Math.max(0, points - goal);
+  const trophies = Math.min(TROPHIES.length, Math.floor(overdrive / TROPHY_EVERY));
+  let best = 0;
+  for (let i = 1; i <= 12; i++) best = Math.max(best, passPoints(kid.id, data, addDays(ws, -7 * i)));
+  return {
+    points,
+    pending: passPoints(kid.id, data, ws, 'pending'),
+    goal,
+    progress,
+    gems: [0.25, 0.5, 0.75].filter((f) => progress >= f).length,
+    chestOpen: points >= goal,
+    dollars: on ? round2(Number(kid.weekly_pocket_money) * progress) : 0,
+    overdrive,
+    trophies,
+    nextTrophyIn: trophies >= TROPHIES.length ? 0 : TROPHY_EVERY - (overdrive % TROPHY_EVERY),
+    best,
+    on,
+  };
+}
+
+export interface PowerDay {
+  day: string;
+  training: boolean;
+  treatFree: boolean;
+  state: 'done' | 'today' | 'future' | 'missed';
+}
+
+export interface PowerUps {
+  days: PowerDay[]; // this treat-jar week: last Sunday to Saturday
+  streak: number; // days in a row with a Power-Up, up to today
+  allWeek: boolean; // a Power-Up every day of the week: +10 min
+  trainingMinutes: number;
+  trainingPending: number;
+}
+
+/** Power-Ups: training sessions and treat-free days. Both add tech time. */
+export function powerUps(kid: Kid, data: FamilyData, ws: string, today: string, treats: TreatWeek): PowerUps {
+  const powerJobs = data.jobs.filter((j) => isPowerUp(j));
+  const logs = data.bonusLogs.filter((b) => b.kid_id === kid.id && b.status !== 'rejected' && powerJobs.some((j) => j.id === b.job_id));
+  const minutesOf = (b: BonusLog) => Number(powerJobs.find((j) => j.id === b.job_id)?.tech_minutes ?? 0);
+  const weekLogs = logs.filter((b) => inWeek(b.day, ws));
+  const trainedOn = (d: string) => logs.some((b) => b.day === d);
+  const treatFreeOn = (d: string) => treats.on && treats.freeDays.includes(d);
+  const days: PowerDay[] = Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(ws, i - 1);
+    const training = trainedOn(day);
+    const treatFree = treatFreeOn(day);
+    const state = day > today ? 'future' : training || treatFree ? 'done' : day === today ? 'today' : 'missed';
+    return { day, training, treatFree, state };
+  });
+  // Streak: days in a row (going back from today, or yesterday if today has nothing yet).
+  let streak = 0;
+  let d = trainedOn(today) ? today : addDays(today, -1);
+  const from = data.settings.treats_from ?? '2000-01-01';
+  for (let i = 0; i < 60; i++) {
+    const hit = trainedOn(d) || (treats.on && d >= from && d < today && isTreatFreeDay(kid.id, data, d));
+    if (!hit) break;
+    streak++;
+    d = addDays(d, -1);
+  }
+  return {
+    days,
+    streak,
+    allWeek: days.every((x) => x.state === 'done'),
+    trainingMinutes: weekLogs.filter((b) => b.status === 'approved').reduce((a, b) => a + minutesOf(b), 0),
+    trainingPending: weekLogs.filter((b) => b.status === 'pending').length,
+  };
+}
+
+/** No counted treats on a finished day (free treats allowed by the parents don't count). */
+function isTreatFreeDay(kidId: string, data: FamilyData, d: string): boolean {
+  const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
+  const free = Math.max(0, Number((wd === 0 || wd === 6 ? data.settings.treats_free_weekend : data.settings.treats_free_weekday) ?? 0));
+  return (data.treatLogs ?? []).filter((t) => t.kid_id === kidId && t.day === d).length <= free;
+}
+
 export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary {
   const { settings, jobs } = data;
   const today = localParts(now, settings.timezone).day;
@@ -459,6 +597,7 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
       pendingThisWeek: pending.length,
       remaining: Math.max(0, job.max_per_week - logs.length),
       latestPendingId: latestPending?.id,
+      powerUp: isPowerUp(job),
     };
   });
 
@@ -477,13 +616,16 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
     reached: milestones.filter((m) => shownStars >= m.stars).length,
     next: milestones.find((m) => shownStars < m.stars) ?? null,
   };
-  const techEarned = st.fromStars;
+  // Stars no longer add tech time: only treat-free days, training and the streak do.
+  const techEarned = 0;
   const techGiven = sum(weekTech.filter((a) => a.amount > 0).map((a) => Number(a.amount)));
   const techTaken = -sum(weekTech.filter((a) => a.amount < 0).map((a) => Number(a.amount)));
   const ban = activeBan(kid, now);
   const tw = treatWeek(kid.id, data, ws, today);
   const treats: TreatWeek = kid.treats_on ? tw : { ...tw, on: false, minutes: 0, jar: 0, drops: [], tonight: 0 };
-  const allowance = Math.max(0, kid.weekly_tech_minutes + techEarned + techGiven - techTaken + treats.minutes);
+  const pu = powerUps(kid, data, ws, today, treats);
+  const streakBonus = pu.allWeek ? STREAK_BONUS_MINUTES : 0;
+  const allowance = Math.max(0, kid.weekly_tech_minutes + techEarned + techGiven - techTaken + treats.minutes + pu.trainingMinutes + streakBonus);
   const weekSessions = (data.techSessions ?? []).filter(
     (t) => t.kid_id === kid.id && inWeek(localParts(new Date(t.started_at), settings.timezone).day, ws),
   );
@@ -496,6 +638,9 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
     taken: techTaken,
     total: ban ? 0 : allowance,
     treats: treats.minutes,
+    training: pu.trainingMinutes,
+    trainingPending: pu.trainingPending,
+    streakBonus,
     takenReasons: weekTech.filter((a) => a.amount < 0),
     ban,
     weekend: !settings.school_days.includes(weekdayOf(today)),
@@ -530,6 +675,7 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
     earnedDollars,
     moneyAdjust,
     money,
+    projected: m.projected,
     target,
     toGo,
     starsToNextDollar,
@@ -556,6 +702,8 @@ export function summarizeKid(kid: Kid, data: FamilyData, now: Date): KidSummary 
     nextMilestone: st.next,
     tech,
     treats,
+    pass: m.pass,
+    powerUps: pu,
     lifetimeStars,
     level: Math.floor(lifetimeStars / STARS_PER_LEVEL) + 1,
     levelProgress: (lifetimeStars % STARS_PER_LEVEL) / STARS_PER_LEVEL,

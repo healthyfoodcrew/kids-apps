@@ -907,3 +907,94 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .tj-coin.new, .tj-ghost, .tj-pop { animation: none; } }
 .kid-grid.has-treats .tj-card .tj-jar { width: 70px; height: 88px; }
 .tj-pop { left: 0; top: -10px; }
+
+/* ───────────── Bonus Pass (pocket money) ───────────── */
+.bp { border: 3px solid var(--gold); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bp.chest-open { border-color: #C084FC; box-shadow: 0 0 0 4px rgba(192, 132, 252, 0.35); }
+.bp.overdrive { border-color: #FF7A2F; box-shadow: 0 0 0 4px rgba(255, 122, 47, 0.35); }
+.bp-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.bp-total { font-family: var(--display); font-size: 52px; line-height: 1; color: var(--gold); }
+.bp-days { display: flex; align-items: center; gap: 5px; }
+.bp-days .md { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); border: 2px solid transparent; }
+.bp-days .md i { font-style: normal; font-size: 11px; font-weight: 900; color: var(--muted); }
+.bp-days .md.done { background: var(--green); } .bp-days .md.done i { color: var(--green-ink); font-size: 14px; }
+.bp-days .md.missed { background: #FF6B6B; } .bp-days .md.missed i { color: #fff; }
+.bp-days .md.today { border-color: var(--gold); } .bp-days .md.today i { color: var(--gold); }
+.bp-base { position: relative; margin-left: auto; font-family: var(--display); font-size: 18px; color: #3a2600; background: var(--gold); border-radius: 12px; padding: 3px 11px; transform: rotate(-3deg); box-shadow: 0 3px 0 var(--gold-shadow); }
+.bp-base.lost { background: var(--panel-2); color: var(--muted); box-shadow: none; text-decoration: line-through; }
+.bp-x2 { position: absolute; top: -12px; right: -12px; background: #C084FC; color: #2E1065; border-radius: 9px; padding: 0 6px; font-weight: 400; font-size: 14px; transform: rotate(10deg); }
+.bp-label { font-size: 12px; font-weight: 900; letter-spacing: 0.1em; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.bp-label.od { color: #FFB37A; }
+.bp-wait { letter-spacing: 0; font-size: 12px; color: var(--soft); }
+.bp-track { position: relative; height: 56px; }
+.bp-bar { position: absolute; left: 0; right: 70px; top: 20px; height: 15px; border-radius: 8px; background: var(--panel-2); overflow: hidden; }
+.bp-bar > div { height: 100%; border-radius: 8px; background: linear-gradient(90deg, #5BD45B, #4FB8FF, #C084FC); transition: width 0.6s ease; }
+.bp-gem { position: absolute; top: 11px; width: 32px; height: 32px; transform: rotate(45deg); border-radius: 8px; display: grid; place-items: center; background: var(--panel-2); border: 3px dashed #5a56a8; }
+.bp-gem.on { border: 3px solid rgba(255, 255, 255, 0.6); animation: pop 0.5s ease; }
+.bp-gem i { transform: rotate(-45deg); font-style: normal; font-weight: 900; font-size: 14px; color: #fff; }
+.bp-chest { position: absolute; right: -4px; top: -6px; width: 74px; height: 58px; }
+.bp-msg { font-size: 14px; font-weight: 800; color: var(--soft); line-height: 1.25; }
+.bp-msg b { color: #C084FC; font-family: var(--display); font-weight: 400; letter-spacing: 0.03em; font-size: 15px; }
+.bp-msg.lost { color: #FF9A9A; }
+.bp-od { position: relative; height: 48px; }
+.bp-od .bp-chest { top: -10px; }
+.bp-od-bar { position: absolute; left: 0; right: 70px; top: 14px; height: 18px; border-radius: 9px; background: var(--panel-2); overflow: hidden; }
+.bp-od-bar > div { height: 100%; background: linear-gradient(90deg, #FFC94A, #FF7A2F, #FF3D6E); }
+.bp-best { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; border-radius: 2px; }
+.bp-trophies { display: flex; gap: 6px; align-items: center; }
+.bp-trophy { font-family: var(--display); font-size: 10px; letter-spacing: 0.02em; padding: 8px 5px; border-radius: 10px; border: 2px dashed #5a56a8; color: #7d79c4; }
+.bp-trophy.on { border: 0; color: #2a1600; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
+.bp-next { margin-left: auto; text-align: right; font-size: 11px; font-weight: 900; color: var(--muted); line-height: 1.3; }
+
+/* Power-Up streak in the header */
+.streak-chip { white-space: nowrap; }
+.streak-chip.lit { background: #FF8A3D; color: #2a1000; font-weight: 900; }
+.pu-days { display: inline-flex; gap: 4px; align-items: center; }
+.pu-day { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 900; background: var(--panel-2); color: #7d79c4; }
+.pu-day.done { background: #5BD45B; color: #0b2a0b; }
+.pu-day.today { border: 2px solid #7CF27C; color: #7CF27C; }
+
+/* Rules */
+.rules-btn { display: inline-flex; align-items: center; gap: 6px; height: 64px; padding: 0 16px; border-radius: 18px; border: 0; background: var(--panel-2); color: #fff; font-family: var(--display); font-size: 18px; letter-spacing: 0.04em; }
+.rules-btn span:first-child { font-size: 22px; }
+.rules-pop .rules-card { background: var(--panel); color: #fff; border: 3px solid var(--gold); max-width: 760px; padding: 26px 28px; gap: 10px; text-align: left; align-items: stretch; }
+.rules-pop .rules-card h2 { text-align: center; color: var(--gold); font-size: 44px; }
+.rules-sub { text-align: center; font-size: 16px !important; color: var(--soft); }
+.rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rule { background: var(--panel-2); border-radius: 18px; padding: 12px 14px; }
+.rule.r-fair { grid-column: 1 / -1; }
+.rule h3 { margin: 0 0 6px; font-family: var(--display); font-weight: 400; font-size: 20px; letter-spacing: 0.03em; }
+.rule.r-money h3 { color: var(--gold); } .rule.r-tech h3 { color: #4FB8FF; } .rule.r-fair h3 { color: #7CF27C; }
+.rule ol { margin: 0; padding-left: 20px; display: grid; gap: 5px; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--soft); }
+.rule ol b { color: #fff; }
+.rules-pop .rules-card > button { align-self: center; background: var(--gold); color: var(--ink); }
+
+/* Bonus job buttons v2 */
+.bonus-btn .reward { font-size: 12px; font-weight: 900; letter-spacing: 0.04em; }
+.bonus-btn.power { background: #5BD45B; box-shadow: 0 5px 0 #2F8A2F; }
+.bonus-btn.power:active { box-shadow: 0 2px 0 #2F8A2F; }
+.bonus-btn.treatfree { background: #4FE0C8; box-shadow: 0 5px 0 #1F9C88; cursor: default; }
+.bonus-btn.treatfree.off { background: var(--panel-2); color: var(--muted); box-shadow: none; }
+.bonus-btn.waiting-on { outline: 3px dashed var(--ink); outline-offset: -7px; }
+.pu-badge { position: absolute; top: -11px; left: 50%; transform: translateX(-50%) rotate(-3deg); white-space: nowrap; background: var(--ink); color: #FFE14A; border: 2px solid #FFE14A; border-radius: 9px; padding: 1px 8px; font-family: var(--display); font-size: 12px; letter-spacing: 0.03em; }
+.tf-shield { font-size: 26px; line-height: 1; }
+.bonus-cell { padding-top: 6px; }
+/* Fit on one iPad screen */
+.kid-grid.has-treats .bonus-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 10px; }
+.kid-grid.has-treats .bonus-btn { min-height: 84px; padding: 8px 6px; gap: 2px; }
+.kid-grid.has-treats .bonus-btn svg { width: 24px; height: 24px; }
+.kid-grid.has-treats .bonus-btn .name { font-size: 14px; }
+.kid-grid.has-treats .bonus-btn .reward, .kid-grid.has-treats .bonus-btn .waiting { font-size: 11px; }
+.kid-grid.has-treats .bonus-btn .tf-shield { font-size: 20px; }
+.kid-grid.has-treats .bonus-cell { padding-top: 4px; }
+.kid-header .chips { flex-wrap: nowrap; align-items: center; }
+.pu-day { width: 24px; height: 24px; font-size: 11px; }
+.rules-btn { height: 70px; }
+.kid-grid.has-treats .bonus-btn { min-height: 70px; padding: 6px; }
+.kid-grid.has-treats .bonus-btn svg { width: 22px; height: 22px; }
+.kid-grid.has-treats .bonus { gap: 4px; }
+.kid-grid.has-treats .bp { gap: 6px; padding-top: 14px; padding-bottom: 14px; }
+.kid-grid.has-treats .bp-track { height: 50px; }
+.kid-grid.has-treats .bp-total { font-size: 46px; }
+.kid-header .chips { margin-top: 4px; }
+.bonus-btn.power.full { background: var(--panel-2); color: var(--muted); box-shadow: none; }

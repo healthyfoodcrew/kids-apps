@@ -11,6 +11,7 @@ export interface Settings {
   stars_per_dollar: number;
   bonus_tech_minutes: number;
   minutes_per_10_stars: number; // tech minutes earned for every 10 stars
+  bonus_pass_from?: string; // weeks starting on/after this use the Bonus Pass money rules
   treats_from?: string; // days before this don't earn the treat bonus
   treats_per_week?: number; // past this many (counted) treats, the jar lid goes on
   treats_free_weekday?: number; // treats a weekday allows before they count
@@ -32,6 +33,7 @@ export interface Kid {
   tech_ban_reason?: string;
   tech_ban_started_at?: string | null;
   treats_on?: boolean; // treat jar switched on for this child
+  bonus_goal?: number; // Bonus Pass points needed to open the Legendary Chest (double pocket money)
   sort: number;
 }
 
@@ -52,7 +54,8 @@ export interface Job {
   category?: 'quest' | 'pet'; // pet jobs show in the dog's own box
   stars: number;
   max_per_week: number;
-  money_min?: number | null; // bonus jobs: times a week needed to get pocket money (null = optional)
+  money_min?: number | null; // no longer used (bonus jobs no longer block pocket money)
+  tech_minutes?: number; // > 0 = a Power-Up: adds tech minutes instead of Bonus Pass points
   days: number[];
   active: boolean;
   sort: number;

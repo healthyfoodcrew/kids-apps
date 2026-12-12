@@ -36,7 +36,7 @@ export function SetupMenu() {
     { to: '/parent/setup/jobs', icon: UI_ICONS.list, title: 'Jobs', sub: `${jobCount} jobs across ${data.kids.length} kids` },
     { to: '/parent/setup/kids', icon: UI_ICONS.wallet, title: 'Kids, pocket money & characters', sub: data.kids.map((k) => `${k.name} $${Number(k.weekly_pocket_money)}`).join(' · ') },
     { to: '/parent/setup/countdowns', icon: UI_ICONS.clock, title: 'Countdowns', sub: `${(data.countdowns ?? []).filter((c) => c.day >= new Date().toISOString().slice(0, 10)).length} coming up (Christmas, trips, parties…)` },
-    { to: '/parent/setup/rules', icon: UI_ICONS.clock, title: 'School mornings & points', sub: `Leave ${formatClock(st.leave_time)} · 10 stars = ${st.minutes_per_10_stars} min tech · treats` },
+    { to: '/parent/setup/rules', icon: UI_ICONS.clock, title: 'School mornings & points', sub: `Leave ${formatClock(st.leave_time)} · treats` },
     ...(role === 'parent' ? [{ to: '/parent/setup/pin', icon: UI_ICONS.lock, title: "Parent PIN for the kids' iPad", sub: 'Change the PIN' }] : []),
   ];
 
@@ -73,6 +73,7 @@ function KidEditor({ kid }: { kid: Kid }) {
   const [name, setName] = useState(kid.name);
   const [money, setMoney] = useState(String(kid.weekly_pocket_money));
   const [tech, setTech] = useState(String(kid.weekly_tech_minutes));
+  const [goal, setGoal] = useState(String(kid.bonus_goal ?? 25));
   const [color, setColor] = useState(kid.color);
   const [msg, setMsg] = useState<Msg>(null);
 
@@ -80,6 +81,7 @@ function KidEditor({ kid }: { kid: Kid }) {
     setName(kid.name);
     setMoney(String(kid.weekly_pocket_money));
     setTech(String(kid.weekly_tech_minutes));
+    setGoal(String(kid.bonus_goal ?? 25));
     setColor(kid.color);
   }, [kid]);
 
@@ -90,7 +92,7 @@ function KidEditor({ kid }: { kid: Kid }) {
       setMsg({ kind: 'err', text: 'Check the name, money and minutes.' });
       return;
     }
-    const err = await saveKid({ id: kid.id, name: name.trim(), weekly_pocket_money: m, weekly_tech_minutes: t, color });
+    const err = await saveKid({ id: kid.id, name: name.trim(), weekly_pocket_money: m, weekly_tech_minutes: t, bonus_goal: Math.max(1, Math.min(200, Math.round(Number(goal) || 25))), color });
     setMsg(err ? { kind: 'err', text: err } : { kind: 'ok', text: 'Saved' });
   }
 
@@ -104,6 +106,7 @@ function KidEditor({ kid }: { kid: Kid }) {
       <div className="p-grid2">
         <label className="p-field"><span>Pocket money a week ($)</span><input className="p-input" inputMode="decimal" value={money} onChange={(e) => setMoney(e.target.value)} /></label>
         <label className="p-field"><span>Tech time a week (min)</span><input className="p-input" inputMode="numeric" value={tech} onChange={(e) => setTech(e.target.value)} /></label>
+        <label className="p-field"><span>Bonus Pass goal (jobs a week to double pocket money)</span><input className="p-input" inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value)} /></label>
       </div>
       <div className="p-field">
         <span>Colour</span>
@@ -202,7 +205,6 @@ export function RulesSettings() {
         </div>
         <div className="p-grid2">
           <label className="p-field"><span>Speed bonus if done (min early)</span><input className="p-input" inputMode="numeric" value={form.speed_bonus_minutes} onChange={num('speed_bonus_minutes')} /></label>
-          <label className="p-field"><span>Speed bonus (stars)</span><input className="p-input" inputMode="numeric" value={form.speed_bonus_stars} onChange={num('speed_bonus_stars')} /></label>
         </div>
       </div>
 
@@ -212,12 +214,9 @@ export function RulesSettings() {
       </div>
 
       <div className="p-card p-section">
-        <p className="p-label">Points</p>
-        <div className="p-grid2">
-          <label className="p-field"><span>Tech minutes for every 10 stars</span><input className="p-input" inputMode="numeric" value={form.minutes_per_10_stars} onChange={num('minutes_per_10_stars')} /></label>
-        </div>
+        <p className="p-label">How the week works</p>
         <p className="p-label" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 600 }}>
-          The week runs Monday to Sunday. Pocket money is paid on Sunday and tech time starts again every Monday.
+          The week runs Monday to Sunday. Pocket money is paid on Sunday and tech time starts again every Monday. Each child's Bonus Pass goal is under Setup › Kids. Power-Up jobs (like training) are set in Setup › Jobs.
         </p>
       </div>
 
@@ -289,8 +288,8 @@ export function PinSettings() {
 
 
 function treatHint(v: number, day: string): string {
-  if (v === 0) return `Normal rules: no treats on a ${day} = +10 min, 1 treat = +5, 2 or more = nothing.`;
-  return `On a ${day} the first ${v === 1 ? 'treat is' : `${v} treats are`} on the house: still +10 min, and ${v === 1 ? "it doesn't" : "they don't"} count towards the weekly limit. One more = +5.`;
+  if (v === 0) return `Normal rules: no treats on a ${day} = +5 min tech time. Any treat = nothing that day.`;
+  return `On a ${day} the first ${v === 1 ? 'treat is' : `${v} treats are`} on the house: still +5 min, and ${v === 1 ? "it doesn't" : "they don't"} count towards the weekly limit. One more = nothing that day.`;
 }
 
 /** A number with − and + buttons, and a plain-English line about what it means. */

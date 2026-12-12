@@ -101,7 +101,7 @@ export function TechCard({
           <span className="status">ALL USED</span>
         </div>
         <div className="dead-title" style={{ color: '#FFC94A', textShadow: 'none' }}>TIME'S UP!</div>
-        <div className="note">Starts again on Monday. Stars earn extra minutes!</div>
+        <div className="note">Starts again on Monday. Power-Ups earn extra minutes!</div>
       </section>
     );
   }
@@ -227,9 +227,10 @@ function TechMeter({ t, mins, label, compact }: { t: KidSummary['tech']; mins: n
   const treatsPlus = Math.max(0, t.treats);
   const lost = t.taken + Math.max(0, -t.treats);
   const parts = [
-    { key: 'week', n: t.base, label: 'Weekly', color: '#4FB8FF' },
-    { key: 'stars', n: t.earned, label: 'Stars', color: '#FFC94A' },
-    { key: 'treats', n: treatsPlus, label: 'Treat jar', color: '#7CF27C' },
+    { key: 'week', n: t.base, label: 'Weekend', color: '#4FB8FF' },
+    { key: 'treats', n: treatsPlus, label: '🛡 Treat-free', color: '#7CF27C' },
+    { key: 'training', n: t.training, label: '⚡ Training', color: '#FFE14A' },
+    { key: 'streak', n: t.streakBonus, label: '🔥 Streak', color: '#FF8A3D' },
     { key: 'given', n: t.given, label: 'Mum & Dad', color: '#C792FF' },
   ].filter((p) => p.n > 0);
   const gross = parts.reduce((a, p) => a + p.n, 0) || 1;

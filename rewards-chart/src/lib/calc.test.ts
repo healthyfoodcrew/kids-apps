@@ -72,18 +72,74 @@ describe('pocket money (all or nothing)', () => {
   });
 });
 
-describe('bonus jobs needed for pocket money', () => {
-  it('needs the minimum (e.g. 2 of 3) by Sunday on top of the daily jobs', () => {
+describe('Bonus Pass: bonus jobs pay their own share of pocket money', () => {
+  const sundayNight = new Date('2025-11-16T10:00:00Z');
+  const log = (id: string, day: string, status: 'approved' | 'pending' = 'approved', job_id = 'dish') =>
+    ({ id, job_id, kid_id: 'k1', day, stars: 15, tech_minutes: 0, status, created_at: `${day}T01:00:00Z` });
+  const gk = { ...kid, bonus_goal: 4 };
+  it('pays a share of the weekly amount for each bonus job, even if a daily job was missed', () => {
+    const bonusLogs = [log('b1', '2025-11-11'), log('b2', '2025-11-12'), log('b3', '2025-11-13', 'pending')];
+    const s = summarizeKid(gk, data({ bonusLogs }), sundayNight); // no daily jobs done
+    expect(s.pass.points).toBe(2);
+    expect(s.pass.pending).toBe(1);
+    expect(s.pass.dollars).toBe(4); // $8 x 2/4
+    expect(s.weekDone).toBe(false);
+    expect(s.money).toBe(4);
+  });
+  it('doubles pocket money at the goal, then Overdrive earns a trophy every 5 extra', () => {
+    const bonusLogs = Array.from({ length: 10 }, (_, i) => log(`b${i}`, '2025-11-12'));
+    const s = summarizeKid(gk, data({ completions: allDone('2025-11-10', 7), bonusLogs }), sundayNight);
+    expect(s.pass.chestOpen).toBe(true);
+    expect(s.money).toBe(16);
+    expect(s.pass.overdrive).toBe(6);
+    expect(s.pass.trophies).toBe(1);
+    expect(s.pass.nextTrophyIn).toBe(4);
+    expect(s.pass.gems).toBe(3);
+  });
+  it('no longer lets "needed" bonus jobs block the daily-job money', () => {
     const needJobs = jobs.map((j) => (j.id === 'dish' ? { ...j, money_min: 2 } : j));
-    const sundayNight = new Date('2025-11-16T10:00:00Z');
-    const log = (id: string, day: string) => ({ id, job_id: 'dish', kid_id: 'k1', day, stars: 15, tech_minutes: 0, status: 'approved' as const, created_at: '' });
-    const once = summarizeKid(kid, data({ jobs: needJobs, completions: allDone('2025-11-10', 7), bonusLogs: [log('b1', '2025-11-11')] }), sundayNight);
-    expect(once.needed[0]).toMatchObject({ done: 1, min: 2 });
-    expect(once.weekDone).toBe(false);
-    const twice = summarizeKid(kid, data({ jobs: needJobs, completions: allDone('2025-11-10', 7), bonusLogs: [log('b1', '2025-11-11'), log('b2', '2025-11-14')] }), sundayNight);
-    expect(twice.weekDone).toBe(true);
-    expect(twice.money).toBe(8);
-    expect(twice.weekStars).toBeGreaterThan(0); // still earns stars
+    const s = summarizeKid(kid, data({ jobs: needJobs, completions: allDone('2025-11-10', 7) }), sundayNight);
+    expect(s.weekDone).toBe(true);
+    expect(s.money).toBe(8);
+  });
+  it('remembers the best week so far', () => {
+    const bonusLogs = [log('o1', '2025-11-04'), log('o2', '2025-11-05'), log('o3', '2025-11-06'), log('n1', '2025-11-11')];
+    expect(summarizeKid(gk, data({ bonusLogs }), sundayNight).pass.best).toBe(3);
+  });
+});
+
+describe('Power-Ups add tech time', () => {
+  const t = (id: string, day: string) => ({ id, kid_id: 'k1', day, created_at: `${day}T01:00:00Z` });
+  const on = { ...settings, treats_from: '2025-01-01' };
+  const tk = { ...kid, treats_on: true };
+  const train = job('train', 'bonus', 0, [1, 2, 3, 4, 5, 6, 7], { tech_minutes: 10, title: '20min Training' });
+  const pjobs = [...jobs, train];
+  const tlog = (id: string, day: string, status: 'approved' | 'pending' = 'approved') =>
+    ({ id, job_id: 'train', kid_id: 'k1', day, stars: 0, tech_minutes: 0, status, created_at: `${day}T01:00:00Z` });
+  const friMorning = new Date('2025-11-13T21:00:00Z'); // Fri 14 Nov
+  it('training adds 10 min each (approved), and does not count on the Bonus Pass', () => {
+    const s = summarizeKid(tk, data({ jobs: pjobs, bonusLogs: [tlog('a', '2025-11-10'), tlog('b', '2025-11-12'), tlog('c', '2025-11-13', 'pending')], treatLogs: [t('x', '2025-11-09'), t('y', '2025-11-10'), t('z', '2025-11-11'), t('w', '2025-11-12'), t('v', '2025-11-13')], settings: on }), friMorning);
+    expect(s.tech.training).toBe(20);
+    expect(s.tech.trainingPending).toBe(1);
+    expect(s.pass.points).toBe(0);
+    expect(s.bonusJobs.find((b) => b.job.id === 'train')?.powerUp).toBe(true);
+    expect(s.tech.total).toBe(210 + 20);
+  });
+  it('a Power-Up every day of the week adds a 10 minute streak bonus', () => {
+    // Sun 9 - Fri 14 treat-free; Saturday 15 trains -> all 7 days
+    const satNight = new Date('2025-11-15T09:00:00Z');
+    const s = summarizeKid(tk, data({ jobs: pjobs, bonusLogs: [tlog('a', '2025-11-15')], settings: on }), satNight);
+    expect(s.powerUps.allWeek).toBe(true);
+    expect(s.tech.streakBonus).toBe(10);
+    expect(s.treats.jar).toBe(6 * 5);
+    expect(s.tech.total).toBe(210 + 30 + 10 + 10);
+    expect(s.powerUps.streak).toBeGreaterThanOrEqual(7);
+  });
+  it('a treat breaks the streak but takes nothing away', () => {
+    const s = summarizeKid(tk, data({ jobs: pjobs, treatLogs: [t('a', '2025-11-12')], settings: on }), friMorning);
+    expect(s.powerUps.streak).toBe(1); // Thursday only
+    expect(s.powerUps.days.find((d) => d.day === '2025-11-12')?.state).toBe('missed');
+    expect(s.treats.jar).toBe(4 * 5); // Sun, Mon, Tue, Thu
   });
 });
 
@@ -92,14 +148,14 @@ describe('treat jar', () => {
   const on = { ...settings, treats_from: '2025-01-01' };
   const tk = { ...kid, treats_on: true };
   const friMorning = new Date('2025-11-13T21:00:00Z'); // Fri 14 Nov
-  it('starts empty and fills overnight: +10 treat-free, +5 for one, 0 for more', () => {
+  it('starts empty and fills overnight: +5 for a treat-free day, nothing with a treat', () => {
     // Sun 9 (last week) 0, Mon 0, Tue 1, Wed 3, Thu 1, Fri (today) 0
     const treatLogs = [t('a', '2025-11-11'), t('b', '2025-11-12'), t('c', '2025-11-12'), t('d', '2025-11-12'), t('e', '2025-11-13')];
     const s = summarizeKid(tk, data({ treatLogs, settings: on }), friMorning);
-    expect(s.treats.jar).toBe(10 + 10 + 5 + 0 + 5); // Sun, Mon, Tue, Wed, Thu
-    expect(s.treats.tonight).toBe(10);
+    expect(s.treats.jar).toBe(5 + 5); // Sun, Mon
+    expect(s.treats.tonight).toBe(5);
     expect(s.treats.used).toBe(5);
-    expect(s.tech.total).toBe(210 + 30);
+    expect(s.tech.total).toBe(210 + 10);
   });
   it('past 7 treats the lid goes on: nothing more goes in, nothing is taken out', () => {
     // one a day Sun..Thu (5), then 3 on Fri -> 8
@@ -107,25 +163,25 @@ describe('treat jar', () => {
     const satMorning = new Date('2025-11-14T21:00:00Z');
     const s = summarizeKid(tk, data({ treatLogs, settings: on }), satMorning);
     expect(s.treats.lidOn).toBe(true);
-    expect(s.treats.jar).toBe(5 * 5); // Sun..Thu kept; Fri adds nothing
+    expect(s.treats.jar).toBe(0); // a treat every day: nothing
     expect(s.treats.tonight).toBe(0);
   });
   it('free weekend treats cost nothing and skip the weekly limit', () => {
     // Sun 9 Nov: 2 treats with 2 free on weekends -> still +10; Mon 1 treat -> +5
     const treatLogs = [t('a', '2025-11-09'), t('b', '2025-11-09'), t('c', '2025-11-10')];
     const s = summarizeKid(tk, data({ treatLogs, settings: { ...on, treats_free_weekend: 2 } }), friMorning);
-    expect(s.treats.jar).toBe(10 + 5 + 10 + 10 + 10);
+    expect(s.treats.jar).toBe(5 + 0 + 5 + 5 + 5);
     expect(s.treats.used).toBe(1);
   });
   it('uses the weekly limit from settings', () => {
     const treatLogs = [t('a', '2025-11-10'), t('b', '2025-11-11'), t('c', '2025-11-12')];
     const s = summarizeKid(tk, data({ treatLogs, settings: { ...on, treats_per_week: 2 } }), friMorning);
     expect(s.treats.lidOn).toBe(true);
-    expect(s.treats.jar).toBe(10 + 5 + 5); // Sun, Mon, Tue; lid on from Wed
+    expect(s.treats.jar).toBe(5); // Sun only; lid on from Wed
   });
   it("doesn't count days before the tracker started", () => {
     const s = summarizeKid(tk, data({ settings: { ...settings, treats_from: '2025-11-12' } }), friMorning);
-    expect(s.treats.jar).toBe(20); // Wed + Thu only
+    expect(s.treats.jar).toBe(10); // Wed + Thu only
   });
   it('adds nothing and shows as off when switched off for a child', () => {
     const s = summarizeKid(kid, data({ treatLogs: [t('a', '2025-11-10')], settings: on }), wedMorning);
@@ -173,7 +229,7 @@ describe('stars and tech time', () => {
     expect(s.weekStars).toBe(15);
     expect(s.pendingStars).toBe(15);
     expect(s.bonusJobs[0].remaining).toBe(1);
-    expect(s.tech.earned).toBe(15);
+    expect(s.tech.earned).toBe(0); // stars no longer add tech time
   });
   it('parent changes count all week, then it starts again on Monday', () => {
     const adjustments = [

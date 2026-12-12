@@ -8,7 +8,7 @@ import { Weather } from './Weather';
 import { Countdowns } from './Countdowns';
 import { WeekCalendar } from './WeekCalendar';
 import { useFamily, useNow } from '../lib/store';
-import { localParts } from '../lib/time';
+import { formatMoneyShort, localParts } from '../lib/time';
 
 function darken(hex: string, amount = 0.35): string {
   const n = parseInt(hex.replace('#', ''), 16);
@@ -68,9 +68,7 @@ export function PlayerPick() {
         )}
         {data.kids.map((kid) => {
           const s = summarizeKid(kid, data, now);
-          const stars = Math.max(0, s.weekStars);
-          const prevM = s.milestones.filter((m) => m.stars <= stars).pop()?.stars ?? 0;
-          const pct = s.nextMilestone ? Math.round(((stars - prevM) / (s.nextMilestone.stars - prevM)) * 100) : 100;
+          const pct = Math.round(s.pass.progress * 100);
           return (
             <Link
               key={kid.id}
@@ -80,11 +78,11 @@ export function PlayerPick() {
             >
               <KidAvatar kid={kid} className="face" />
               <div className="name">{kid.name.toUpperCase()}</div>
-              <div className="lvl">LEVEL {s.level}</div>
+              <div className="lvl">{s.powerUps.streak > 0 ? `🔥 ${s.powerUps.streak}-DAY STREAK` : 'BONUS PASS'}</div>
               <div className="stats">
                 <div className="row">
-                  <span className="cash">{stars}★</span>
-                  <span>{s.nextMilestone ? `${s.nextMilestone.stars - stars} to +${s.nextMilestone.minutes} min` : 'Track complete!'}</span>
+                  <span className="cash">{formatMoneyShort(s.projected)}</span>
+                  <span>{s.pass.chestOpen ? 'CHEST OPEN! ×2' : 'Bonus Pass'}</span>
                 </div>
                 <div className="bar"><div style={{ width: `${pct}%` }} /></div>
                 <div className="sub">

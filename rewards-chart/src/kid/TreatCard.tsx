@@ -26,17 +26,17 @@ function Jar({ drops = [], tonight = 0, lid, dropNew = 0 }: { drops?: number[]; 
         <rect x="0" y="0" width="80" height="100" fill="rgba(255,255,255,0.06)" />
         {drops.map((n, k) => {
           const { x, y } = coinSpot(k);
-          const r = n >= 10 ? 9 : 7;
+          const r = n >= 5 ? 9 : 7;
           const isNew = k >= drops.length - dropNew;
           return (
             <g key={k} className={isNew ? 'tj-coin new' : 'tj-coin'} style={{ animationDelay: `${(k - (drops.length - dropNew)) * 0.35}s` }}>
-              <circle cx={x} cy={y} r={r} fill={`url(#coin-${n >= 10 ? 'gold' : 'silver'})`} stroke={n >= 10 ? '#B87300' : '#6F86A3'} strokeWidth="1.2" />
-              <text x={x} y={y + (n >= 10 ? 3.2 : 2.6)} textAnchor="middle" fontSize={n >= 10 ? 9 : 7.5} fontWeight="900" fill={n >= 10 ? '#8A5600' : '#4D6380'}>{n}</text>
+              <circle cx={x} cy={y} r={r} fill={`url(#coin-${n >= 5 ? 'gold' : 'silver'})`} stroke={n >= 5 ? '#B87300' : '#6F86A3'} strokeWidth="1.2" />
+              <text x={x} y={y + (n >= 5 ? 3.2 : 2.6)} textAnchor="middle" fontSize={n >= 5 ? 9 : 7.5} fontWeight="900" fill={n >= 5 ? '#8A5600' : '#4D6380'}>{n}</text>
             </g>
           );
         })}
         {tonight > 0 && !lid && (
-          <circle className="tj-ghost" cx={ghost.x} cy={ghost.y} r={tonight >= 10 ? 9 : 7} fill="none" stroke={tonight >= 10 ? '#FFC94A' : '#CFE0F2'} strokeWidth="1.6" strokeDasharray="3 2.5" />
+          <circle className="tj-ghost" cx={ghost.x} cy={ghost.y} r={tonight >= 5 ? 9 : 7} fill="none" stroke={tonight >= 5 ? '#FFC94A' : '#CFE0F2'} strokeWidth="1.6" strokeDasharray="3 2.5" />
         )}
       </g>
       <path d="M18 26 h44 q8 0 8 10 v50 q0 10 -10 10 h-40 q-10 0 -10 -10 v-50 q0 -10 8 -10z" fill="none" stroke="#CFE6FF" strokeWidth="3" />
@@ -88,7 +88,7 @@ export function TreatJar({ t, color, busy, onAdd, kidId = '' }: { t: TreatWeek; 
   }
   const tonight = t.lidOn ? <>Over {t.limit} treats: lid's on until next week</> :
     t.freeLeft > 0 ? <>{t.freeLeft} free treat{t.freeLeft === 1 ? '' : 's'} today · still <b>+{t.tonight}</b> tonight</> :
-    t.todayCounted === 0 ? <>Treat-free today = <b>+10</b> tonight</> : t.todayCounted === 1 ? <>Just 1 treat: still <b>+5</b> tonight</> : <>No drop tonight. New day tomorrow!</>;
+    t.todayCounted === 0 ? <>Treat-free today = <b>+5 min</b> tonight</> : <>No +5 tonight. New day tomorrow!</>;
   return (
     <section className="panel treats tj-card area-treats" style={{ '--kid': color } as CSSProperties} aria-label={`Treat jar: ${t.jar} minutes saved, ${t.tonight} more tonight`}>
       <div className="tj-top">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Icon, JOB_ICONS, UI_ICONS } from '../components/Icon';
+import { Icon, UI_ICONS } from '../components/Icon';
 import { summarizeKid } from '../lib/calc';
 import { useFamily, useNow } from '../lib/store';
 import { formatMoney } from '../lib/time';
@@ -78,7 +78,6 @@ export function Adjust() {
   const sources: { id: AdjustmentKind; label: string; icon: string; balance: string }[] = [
     { id: 'money', label: 'Pocket money', icon: UI_ICONS.wallet, balance: s ? `${formatMoney(s.money)} earned` : '' },
     { id: 'tech', label: 'Tech time', icon: UI_ICONS.gamepad, balance: s ? (s.tech.ban ? 'Banned' : `${s.tech.total} min this week`) : '' },
-    { id: 'stars', label: 'Stars', icon: JOB_ICONS.star.d, balance: s ? `${Math.max(0, s.weekStars)} this week` : '' },
   ];
 
   return (

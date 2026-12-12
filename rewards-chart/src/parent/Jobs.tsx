@@ -60,6 +60,7 @@ export function Jobs() {
       stars: group === 'bonus' ? 15 : 10,
       max_per_week: 3,
       money_min: null,
+      tech_minutes: 0,
       days: [1, 2, 3, 4, 5, 6, 7],
       active: true,
     });
@@ -70,7 +71,7 @@ export function Jobs() {
     setEditing({
       id: j.id, kid_ids: j.kid_ids, title: j.title, icon: j.icon, kind: j.kind, period: j.period ?? 'morning',
       assign_mode: j.assign_mode ?? 'each', rotation_offset: j.rotation_offset ?? 0, category: j.category ?? 'quest', stars: j.stars,
-      max_per_week: j.max_per_week, money_min: j.money_min ?? null, days: j.days, active: j.active,
+      max_per_week: j.max_per_week, money_min: j.money_min ?? null, tech_minutes: j.tech_minutes ?? 0, days: j.days, active: j.active,
     });
   }
 
@@ -109,7 +110,7 @@ export function Jobs() {
     const err = await saveJob({
       id: j.id, kid_ids: j.kid_ids, title: j.title, icon: j.icon, kind: j.kind, period: j.period ?? 'morning',
       assign_mode: j.assign_mode ?? 'each', rotation_offset: j.rotation_offset ?? 0, category: j.category ?? 'quest', stars: j.stars,
-      max_per_week: j.max_per_week, money_min: j.money_min ?? null, days: j.days, active: !j.active,
+      max_per_week: j.max_per_week, money_min: j.money_min ?? null, tech_minutes: j.tech_minutes ?? 0, days: j.days, active: !j.active,
     });
     if (err) setMsg({ kind: 'err', text: err });
   }
@@ -231,14 +232,6 @@ export function Jobs() {
           </div>
         </div>
 
-        <div className="p-card p-section">
-          <div className="p-stepper">
-            <button onClick={() => set({ stars: Math.max(0, e.stars - 5) })} aria-label="Fewer stars">−</button>
-            <div className="val"><b>{e.stars}</b><span>stars each time</span></div>
-            <button onClick={() => set({ stars: Math.min(200, e.stars + 5) })} aria-label="More stars">+</button>
-          </div>
-        </div>
-
         {e.kind === 'daily' ? (
           <div className="p-field">
             <span>Shows on</span>
@@ -268,21 +261,23 @@ export function Jobs() {
             </div>
             <div className="p-inline" style={{ justifyContent: 'space-between', marginTop: 14 }}>
               <div>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>Needed for pocket money</div>
-                <div style={{ fontSize: 12, color: 'var(--p-muted)', fontWeight: 600 }}>Still earns stars as normal</div>
+                <div style={{ fontWeight: 700, fontSize: 15 }}>⚡ Power-Up (adds tech time)</div>
+                <div style={{ fontSize: 12, color: 'var(--p-muted)', fontWeight: 600 }}>
+                  {Number(e.tech_minutes ?? 0) > 0 ? "Adds tech minutes instead of filling the Bonus Pass" : 'Off: each one fills the Bonus Pass (pocket money)'}
+                </div>
               </div>
               <button
                 className="p-toggle"
-                aria-pressed={!!e.money_min}
-                aria-label="Needed for pocket money"
-                onClick={() => set({ money_min: e.money_min ? null : Math.min(2, e.max_per_week) })}
+                aria-pressed={Number(e.tech_minutes ?? 0) > 0}
+                aria-label="Power-Up"
+                onClick={() => set({ tech_minutes: Number(e.tech_minutes ?? 0) > 0 ? 0 : 10, money_min: null })}
               />
             </div>
-            {!!e.money_min && (
+            {Number(e.tech_minutes ?? 0) > 0 && (
               <div className="p-stepper" style={{ marginTop: 10 }}>
-                <button onClick={() => set({ money_min: Math.max(1, (e.money_min ?? 1) - 1) })} aria-label="Fewer needed">−</button>
-                <div className="val"><b>{e.money_min}×</b><span>a week needed, at least</span></div>
-                <button onClick={() => set({ money_min: Math.min(e.max_per_week, (e.money_min ?? 1) + 1) })} aria-label="More needed">+</button>
+                <button onClick={() => set({ tech_minutes: Math.max(5, Number(e.tech_minutes) - 5) })} aria-label="Fewer minutes">−</button>
+                <div className="val"><b>+{e.tech_minutes} min</b><span>tech time each time</span></div>
+                <button onClick={() => set({ tech_minutes: Math.min(60, Number(e.tech_minutes) + 5) })} aria-label="More minutes">+</button>
               </div>
             )}
           </div>
@@ -335,7 +330,7 @@ export function Jobs() {
                     {names(j.kid_ids, kids)}
                     {turns ? ` · take turns ${j.assign_mode === 'rotate_weekly' ? 'weekly' : 'daily'} (${kids.find((k) => k.id === onDuty)?.name ?? ''} ${j.assign_mode === 'rotate_weekly' ? 'this week' : 'today'})` : ''}
                     {' · '}
-                    {j.kind === 'daily' ? daysText(j.days) : `up to ${j.max_per_week}× a week${j.money_min ? ` · ${j.money_min}× needed for pocket money` : ''}`} · {j.stars} stars
+                    {j.kind === 'daily' ? daysText(j.days) : `up to ${j.max_per_week}× a week · ${Number(j.tech_minutes ?? 0) > 0 ? `⚡ +${j.tech_minutes} min tech` : '+1 Bonus Pass'}`}
                     {j.active ? '' : ' · off'}
                   </div>
                 </button>
@@ -346,7 +341,7 @@ export function Jobs() {
         </div>
       )}
       <p className="p-label" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 600, textAlign: 'center' }}>
-        Tap a job to change who does it, when, and how many stars.
+        Tap a job to change who does it, when, and what it earns.
       </p>
     </ParentLayout>
   );

@@ -23,7 +23,7 @@ export function TimerCard({ timer, settings, speedDone }: { timer: TimerState; s
         <div className="display" style={{ fontSize: 26 }}>
           {timer.schoolDay ? 'SEE YOU AFTER SCHOOL' : 'NO SCHOOL TODAY'}
         </div>
-        <div className="hint">{timer.schoolDay ? 'Have a great day!' : 'Quests still earn stars today.'}</div>
+        <div className="hint">{timer.schoolDay ? 'Have a great day!' : 'Bonus jobs still fill your pass today.'}</div>
       </section>
     );
   }

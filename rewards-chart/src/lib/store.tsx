@@ -172,6 +172,7 @@ export interface JobInput {
   stars: number;
   max_per_week: number;
   money_min?: number | null;
+  tech_minutes?: number;
   days: number[];
   active: boolean;
 }

@@ -5,10 +5,12 @@ import { Icon, UI_ICONS } from '../components/Icon';
 import { KidAvatar } from '../components/KidAvatar';
 import { summarizeKid, timerState } from '../lib/calc';
 import { useFamily, useNow } from '../lib/store';
-import { formatMoneyShort, localParts } from '../lib/time';
+import { localParts } from '../lib/time';
 import type { Job } from '../lib/types';
 import { TreatJar } from './TreatCard';
-import { Confetti, DogSitting, PawPrint, StarTrack, TILE_COLORS, TimerCard } from './parts';
+import { Confetti, DogSitting, PawPrint, TILE_COLORS, TimerCard } from './parts';
+import { PassCard } from './PassCard';
+import { RulesButton } from './Rules';
 import { TechCard } from './TechCard';
 
 export function KidScreen() {
@@ -18,8 +20,8 @@ export function KidScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState(false);
-  const [levelUp, setLevelUp] = useState<{ stars: number; minutes: number } | null>(null);
-  const prevMilestones = useRef<number | null>(null);
+  const [levelUp, setLevelUp] = useState<{ badge: string; title: string; text: string } | null>(null);
+  const prevPass = useRef<{ gems: number; open: boolean; trophies: number } | null>(null);
   const prevAllDone = useRef<boolean | null>(null);
 
   const kid = data.kids.find((k) => k.id === kidId);
@@ -32,14 +34,23 @@ export function KidScreen() {
     prevAllDone.current = s.allDone;
   }, [s?.allDone]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Big LEVEL UP the moment a new star milestone is reached.
+  // Big celebration the moment a gem, the chest or a trophy is won on the Bonus Pass.
   useEffect(() => {
     if (!s) return;
-    if (prevMilestones.current !== null && s.milestonesReached > prevMilestones.current) {
-      setLevelUp(s.milestones[s.milestonesReached - 1] ?? null);
+    const now = { gems: s.pass.gems, open: s.pass.chestOpen, trophies: s.pass.trophies };
+    const prev = prevPass.current;
+    if (prev) {
+      if (now.trophies > prev.trophies) {
+        const t = ['BRONZE', 'SILVER', 'GOLD', 'LEGEND'][now.trophies - 1];
+        setLevelUp({ badge: 'OVERDRIVE!', title: `${t} TROPHY`, text: `You smashed it! A ${t.toLowerCase()} trophy for going past your Bonus Pass.` });
+      } else if (now.open && !prev.open) {
+        setLevelUp({ badge: 'LEGENDARY!', title: 'CHEST OPEN', text: 'You filled your Bonus Pass. Your pocket money is DOUBLED this week!' });
+      } else if (now.gems > prev.gems) {
+        setLevelUp({ badge: 'GEM UNLOCKED!', title: ['GREEN GEM', 'BLUE GEM', 'PURPLE GEM'][now.gems - 1], text: 'Your Bonus Pass is filling up. Keep going for the Legendary Chest!' });
+      }
     }
-    prevMilestones.current = s.milestonesReached;
-  }, [s?.milestonesReached]); // eslint-disable-line react-hooks/exhaustive-deps
+    prevPass.current = now;
+  }, [s?.pass.gems, s?.pass.chestOpen, s?.pass.trophies]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!toast) return;
@@ -79,7 +90,12 @@ export function KidScreen() {
     setBusy(job.id);
     const err = await logBonus(job, kid!.id);
     setBusy(null);
-    setToast(err ?? `Nice one! +${job.stars} stars once Mum or Dad gives a thumbs up`);
+    setToast(
+      err ??
+        (Number(job.tech_minutes ?? 0) > 0
+          ? `Power-Up! +${job.tech_minutes} min tech time once Mum or Dad gives a thumbs up`
+          : 'Nice one! +1 on your Bonus Pass once Mum or Dad gives a thumbs up'),
+    );
   }
 
   async function techAction(op: () => Promise<string | null>) {
@@ -102,8 +118,8 @@ export function KidScreen() {
           : s!.treats.used + 1 > s!.treats.limit
           ? `That's more than ${s!.treats.limit} this week. The jar lid is on until Monday`
           : s!.treats.todayCounted === 0
-          ? 'Got it! Just 1 today and you still get +5 tonight'
-          : "That's 2 today, so no drop tonight. Tomorrow's a new day!"),
+          ? 'Got it. No treat-free bonus today. Tomorrow is a new day!'
+          : 'Got it. Tomorrow is a new day!'),
         );
   }
 
@@ -115,8 +131,6 @@ export function KidScreen() {
     setToast(err ?? 'Undone');
   }
 
-  const lastLoss = s.moneyTaken[0];
-  const totalLoss = -s.moneyTaken.reduce((a, b) => a + Number(b.amount), 0);
 
   return (
     <main className="kid-screen" style={{ '--kid': color } as CSSProperties}>
@@ -125,14 +139,17 @@ export function KidScreen() {
         <div className="kid-hello">
           <h1>HEY {kid.name.toUpperCase()}!</h1>
           <div className="chips">
-            <span className="chip solid" style={{ background: color }}>LEVEL {s.level}</span>
-            <span className="chip">{Math.max(0, s.weekStars)} stars this week</span>
-            {s.streak > 0 && <span className="chip">{s.streak}-day streak</span>}
-            <div className="level-bar" title="Progress to next level">
-              <div style={{ width: `${Math.round(s.levelProgress * 100)}%`, background: color }} />
-            </div>
+            <span className={`chip streak-chip${s.powerUps.streak > 0 ? ' lit' : ''}`}>{s.powerUps.streak > 0 ? `🔥 ${s.powerUps.streak}-DAY STREAK` : '🔥 START A STREAK!'}</span>
+            <span className="pu-days" aria-label="Power-Ups this week">
+              {s.powerUps.days.map((d) => (
+                <span key={d.day} className={`pu-day ${d.state}`} title={d.day}>
+                  {d.training ? '⚡' : d.treatFree ? '🛡' : ['S', 'M', 'T', 'W', 'T', 'F', 'S'][new Date(`${d.day}T00:00:00Z`).getUTCDay()]}
+                </span>
+              ))}
+            </span>
           </div>
         </div>
+        <RulesButton s={s} settings={data.settings} />
         <Link to="/kids" className="switch-btn" aria-label="Switch player">
           <Icon d={UI_ICONS.switch} size={22} strokeWidth={2.2} />
           <span>Switch</span>
@@ -140,65 +157,7 @@ export function KidScreen() {
       </header>
 
       <div className="kid-grid has-treats">
-        {/* Stars: the star of the show. They earn tech time. */}
-        <section className="panel money stars-panel area-money" aria-label="Stars this week">
-          <div className="money-top">
-            <div className="money-amount">
-              <span className="big star-count">{Math.max(0, s.weekStars)}</span>
-              <span className="label">STARS!</span>
-            </div>
-            <div className="to-go" style={{ background: color }}>
-              <div className="big">+{s.starMinutes}</div>
-              <div className="small">MIN TECH TIME</div>
-            </div>
-          </div>
-          <StarTrack stars={Math.max(0, s.weekStars)} milestones={s.milestones} color={color} />
-          <div className="money-foot">
-            <span className="next">
-              {s.nextMilestone
-                ? `${s.nextMilestone.stars - Math.max(0, s.weekStars)} more stars to reach +${s.nextMilestone.minutes} min. Do bonus jobs to earn stars!`
-                : 'You beat the whole reward track. LEGEND!'}
-              {s.pendingStars > 0 && ` (+${s.pendingStars} stars waiting for a thumbs up)`}
-            </span>
-            <div className="money-week" aria-label="Pocket money this week">
-              <span className="mw-label">POCKET MONEY</span>
-              {s.moneyDays.map((d, i) => (
-                <span key={d.day} className={`md ${d.status}`} title={d.day}>
-                  <i>{d.status === 'done' ? '✓' : d.status === 'missed' ? '✕' : ['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</i>
-                </span>
-              ))}
-              <span className={`md-pay ${s.weekDone ? 'on earned' : s.onTrack ? 'goal' : 'off'}`}>
-                <b>{formatMoneyShort(s.target)}</b>
-                <small>{s.payout ? 'PAID' : s.weekDone ? 'EARNED!' : 'SUNDAY'}</small>
-              </span>
-            </div>
-            {s.needed.length > 0 && (
-              <div className="needed-row" aria-label="Bonus jobs needed for pocket money">
-                <span className="mw-label">ALSO NEEDED</span>
-                {s.needed.map((n) => (
-                  <span key={n.job.id} className={`needed ${n.done >= n.min ? 'ok' : ''}`}>
-                    {n.done >= n.min ? '✓ ' : ''}{n.job.title} {Math.min(n.done, n.min)}/{n.min}
-                  </span>
-                ))}
-              </div>
-            )}
-            <span className={s.weekDone ? 'pm won' : s.onTrack ? 'pm ok' : 'pm lost'}>
-              {s.payout
-                ? `Pocket money paid: ${formatMoneyShort(s.payout.amount)}`
-                : s.weekDone
-                  ? `You did every job, every day. ${formatMoneyShort(s.target)} pocket money earned!`
-                  : s.onTrack
-                    ? `Do every daily job, every day${s.needed.length ? ', plus the jobs above,' : ''} to earn ${formatMoneyShort(s.target)} on Sunday!`
-                    : 'Pocket money missed this week (a day of jobs was skipped).'}
-            </span>
-            {lastLoss && (
-              <span className="loss">
-                −{formatMoneyShort(totalLoss)} taken away{lastLoss.reason ? `: ${lastLoss.reason}` : ''}
-                {s.moneyTaken.length > 1 ? ` (+${s.moneyTaken.length - 1} more)` : ''}
-              </span>
-            )}
-          </div>
-        </section>
+        <PassCard s={s} />
 
         <TimerCard timer={timer} settings={data.settings} speedDone={s.speedBonusToday} />
 
@@ -293,30 +252,26 @@ export function KidScreen() {
         <section className="panel bonus area-bonus" aria-label="Bonus jobs">
           <div className="panel-head">
             <h2>BONUS JOBS</h2>
-            <span className="panel-note">Did one? Tap it! Mum or Dad gives the thumbs up</span>
+            <span className="panel-note">Do as many as you like! ⚡ Power-Ups add tech time</span>
           </div>
           <div className="bonus-grid">
-            {s.bonusJobs.map((b) => {
+            {[...s.bonusJobs].sort((x, y) => Number(y.powerUp) - Number(x.powerUp)).map((b) => {
               const full = b.remaining <= 0;
-              const approved = b.usedThisWeek - b.pendingThisWeek;
               return (
                 <div key={b.job.id} className="bonus-cell">
                   <button
-                    className={`bonus-btn${full ? ' full' : ''}`}
+                    className={`bonus-btn${b.powerUp ? ' power' : ''}${full ? ' full' : ''}${b.pendingThisWeek > 0 ? ' waiting-on' : ''}`}
                     onClick={() => tapBonus(b.job, b.remaining)}
                     disabled={busy === b.job.id}
-                    aria-label={full ? `${b.job.title}: all done this week` : `I did ${b.job.title}, plus ${b.job.stars} stars`}
+                    aria-label={full ? `${b.job.title}: maxed out this week` : `I did ${b.job.title}`}
                   >
-                    <Icon name={b.job.icon} size={34} strokeWidth={1.9} />
+                    {b.powerUp && !full && <span className="pu-badge">⚡ POWER-UP</span>}
+                    <Icon name={b.job.icon} size={30} strokeWidth={1.9} />
                     <span className="name">{b.job.title}</span>
-                    <span className="reward">{full ? 'ALL DONE THIS WEEK' : `+${b.job.stars} STARS`}</span>
-                    {!full && b.pendingThisWeek === 0 && <span className="tap-hint">TAP WHEN DONE</span>}
-                    <span className="pips">
-                      {Array.from({ length: b.job.max_per_week }, (_, i) => (
-                        <span key={i} className={`pip${i < approved ? ' on' : i < b.usedThisWeek ? ' wait' : ''}`} />
-                      ))}
+                    <span className="reward">
+                      {full ? 'MAXED OUT THIS WEEK' : b.powerUp ? `+${b.job.tech_minutes} MIN TECH` : '+1 BONUS PASS'}
                     </span>
-                    {b.pendingThisWeek > 0 && <span className="waiting">{b.pendingThisWeek} waiting for thumbs up</span>}
+                    {b.pendingThisWeek > 0 && <span className="waiting">{b.pendingThisWeek} waiting for 👍</span>}
                   </button>
                   {b.latestPendingId && (
                     <button className="undo-link" onClick={() => tapUndo(b.latestPendingId!)} aria-label={`Undo ${b.job.title}`}>
@@ -326,6 +281,17 @@ export function KidScreen() {
                 </div>
               );
             })}
+            {s.treats.on && (
+              <div className="bonus-cell">
+                <div className={`bonus-btn power treatfree${s.treats.tonight > 0 ? '' : ' off'}`} role="status">
+                  <span className="pu-badge">⚡ POWER-UP</span>
+                  <span className="tf-shield" aria-hidden="true">🛡</span>
+                  <span className="name">No sweet treats today</span>
+                  <span className="reward">{s.treats.tonight > 0 ? '+5 MIN TONIGHT' : 'TRY AGAIN TOMORROW'}</span>
+                  <span className="waiting">AUTOMATIC</span>
+                </div>
+              </div>
+            )}
             {s.bonusJobs.length === 0 && <div className="panel-note">No bonus jobs yet.</div>}
           </div>
         </section>
@@ -339,9 +305,7 @@ export function KidScreen() {
               <Icon d={UI_ICONS.unlock} size={64} />
               <h2>{s.tech.weekend ? 'ALL DONE!' : 'PLAY TIME!'}</h2>
               <p>
-                {s.speedBonusToday
-                  ? `Speed run! +${data.settings.speed_bonus_stars} bonus stars. Go outside and play!`
-                  : s.tech.weekend
+                {s.tech.weekend
                     ? 'All morning jobs done. Tech time is ready!'
                     : 'All morning jobs done. Go outside and play!'}
               </p>
@@ -355,9 +319,9 @@ export function KidScreen() {
           <Confetti />
           <div className="celebrate level-up" role="dialog" aria-modal="true" aria-label="Level up">
             <div className="card">
-              <div className="lu-badge">LEVEL UP!</div>
-              <h2>+{levelUp.minutes} MIN</h2>
-              <p>You hit {levelUp.stars} stars this week! That's {levelUp.minutes} minutes of extra tech time.</p>
+              <div className="lu-badge">{levelUp.badge}</div>
+              <h2>{levelUp.title}</h2>
+              <p>{levelUp.text}</p>
               <button onClick={() => setLevelUp(null)}>AWESOME!</button>
             </div>
           </div>
